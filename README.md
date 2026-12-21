@@ -23,6 +23,7 @@ Demo live cho đồ án môn bảo mật: một **hệ thống phòng thủ gi�
 | `web/` | Dashboard realtime (HTML/CSS/JS thuần, không CDN, không phụ thuộc ngoài) |
 | `render.yaml` | Blueprint deploy Render (free plan, region Singapore, health check `/healthz`) |
 | `DEMO_SCRIPT.md` | Kịch bản thuyết trình từng phút + Q&A + xử lý sự cố |
+| `HOW_IT_WORKS.md` | Giải thích cơ chế bên dưới cho cả nhóm: luồng request, vì sao từng act ra kết quả đó, cách kể trong ~10 phút |
 
 ## Deploy lên Render (free)
 
@@ -212,4 +213,4 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 
 ## Kịch bản thuyết trình
 
-Xem [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — chuẩn bị trước giờ G, thoại từng phút cho 5 act, lệnh dự phòng và Q&A.
+Xem [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — chuẩn bị trước giờ G, thoại từng phút cho 5 act, lệnh dự phòng và Q&A. Muốn hiểu sâu cơ chế để cả nhóm nắm trước khi trình bày thì đọc [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
