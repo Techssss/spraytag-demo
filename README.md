@@ -24,6 +24,7 @@ Demo live cho đồ án môn bảo mật: một **hệ thống phòng thủ gi�
 | `render.yaml` | Blueprint deploy Render (free plan, region Singapore, health check `/healthz`) |
 | `DEMO_SCRIPT.md` | Kịch bản thuyết trình từng phút + Q&A + xử lý sự cố |
 | `HOW_IT_WORKS.md` | Giải thích cơ chế bên dưới cho cả nhóm: luồng request, vì sao từng act ra kết quả đó, cách kể trong ~10 phút |
+| `TEAM_ROLES.md` | Phân công vai trò 5 thành viên, phạm vi phụ trách, ma trận file và nguyên tắc phối hợp |
 
 ## Deploy lên Render (free)
 
