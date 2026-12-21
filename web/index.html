@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SprayTag Lab — Distributed Spray Simulation</title>
+  <meta name="description" content="Authorized fake-account lab: password spraying, poisoning, credential stuffing and two IPS defenses (v1 graph vs SprayTag v2).">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="scanline" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <div class="brand-text">
+        <strong>SPRAYTAG</strong>
+        <span>DISTRIBUTED SPRAY LAB</span>
+      </div>
+    </div>
+
+    <div class="top-badges">
+      <span class="badge badge-live"><i class="dot"></i> LIVE SIMULATION</span>
+      <span class="badge badge-warn">FAKE ACCOUNTS</span>
+      <span class="badge badge-mode" id="modeBadge">SprayTag v2</span>
+    </div>
+
+    <div class="top-controls">
+      <div class="segmented" role="group" aria-label="Defense mode">
+        <button type="button" data-mode="v1">Legacy v1</button>
+        <button type="button" data-mode="v2">SprayTag v2</button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="advance60">+60s</button>
+      <button type="button" class="btn btn-ghost" id="advance1800">+30m</button>
+      <button type="button" class="btn btn-danger" id="resetBtn">Reset lab</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <article class="verdict is-idle" id="verdict">
+        <div class="eyebrow">LAST CREDENTIAL VERDICT</div>
+        <div class="verdict-title" id="verdictTitle">AWAITING TRAFFIC</div>
+        <div class="verdict-sub" id="verdictSub">Run the red-team console against this lab.</div>
+        <div class="verdict-meta" id="verdictMeta">no login observed</div>
+      </article>
+
+      <article class="run-card">
+        <div class="eyebrow">ACTIVE SCENARIO <span class="live-pip"></span></div>
+        <div class="scenario-label" id="scenarioLabel">Ready — waiting for red-team traffic</div>
+        <p class="mode-desc" id="modeDesc"></p>
+        <div class="clock-row">
+          <span class="chip">sim clock <b id="clock">T+00:00:00</b></span>
+          <span class="chip">target <b>user01</b></span>
+          <span class="chip">users <b>7</b></span>
+        </div>
+      </article>
+
+      <article class="run-card command-card">
+        <div class="eyebrow">RED-TEAM CONSOLE</div>
+        <code id="attackCmd">python attack_tool.py --mode chain --present</code>
+        <div class="command-actions">
+          <button type="button" class="btn btn-ghost" id="copyCmd">Copy command</button>
+          <span class="hint" id="copyHint">--target defaults to this origin when omitted</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="metrics" aria-label="Live metrics">
+      <div class="metric">
+        <span class="metric-label">Attempts</span>
+        <strong id="mAttempts">0</strong>
+        <em>total login requests</em>
+      </div>
+      <div class="metric metric-red">
+        <span class="metric-label">Failures</span>
+        <strong id="mFailures">0</strong>
+        <em>wrong credentials</em>
+      </div>
+      <div class="metric metric-amber">
+        <span class="metric-label">MFA gates</span>
+        <strong id="mMfa">0</strong>
+        <em>202 step-up</em>
+      </div>
+      <div class="metric metric-green">
+        <span class="metric-label">Successes</span>
+        <strong id="mSuccesses">0</strong>
+        <em>session issued</em>
+      </div>
+      <div class="metric metric-purple">
+        <span class="metric-label">Throttled</span>
+        <strong id="mThrottled">0</strong>
+        <em>429 before hash</em>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Campaigns</span>
+        <strong id="mCampaigns">0</strong>
+        <em>active detections</em>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Armed fingerprints</span>
+        <strong id="mArmed">0</strong>
+        <em>v2 credential layer</em>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Active sessions</span>
+        <strong id="mSessions">0</strong>
+        <em>revocable tokens</em>
+      </div>
+    </section>
+
+    <section class="layout">
+      <article class="panel feed-panel">
+        <header class="panel-head">
+          <div>
+            <h2>Live event stream</h2>
+            <p>Each request from the attack console appears here in real time.</p>
+          </div>
+          <span class="panel-badge" id="feedCount">0 events</span>
+        </header>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>sim time</th>
+                <th>source</th>
+                <th>account</th>
+                <th>surface</th>
+                <th>result</th>
+                <th>http</th>
+                <th>latency</th>
+              </tr>
+            </thead>
+            <tbody id="feed">
+              <tr class="empty-row"><td colspan="7">No events yet. Start the red-team console.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="feed-foot" aria-label="Event legend">
+          <span><i class="legend-dot lg-fail"></i>401 failure</span>
+          <span><i class="legend-dot lg-mfa"></i>202 MFA gate</span>
+          <span><i class="legend-dot lg-limit"></i>429 throttled</span>
+          <span><i class="legend-dot lg-campaign"></i>campaign</span>
+          <span><i class="legend-dot lg-ok"></i>200 session</span>
+          <span class="legend-note">SIM = nguồn mô phỏng (X-Demo-Source)</span>
+        </div>
+      </article>
+
+      <aside class="side-stack">
+        <article class="panel">
+          <header class="panel-head">
+            <div>
+              <h2>Detector campaigns</h2>
+              <p>What the active IPS has flagged.</p>
+            </div>
+            <span class="panel-badge" id="campaignBadge">0</span>
+          </header>
+          <div class="campaign-list" id="campaigns">
+            <div class="empty-state">No active campaign.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <header class="panel-head">
+            <div>
+              <h2>Credential fingerprint intel</h2>
+              <p id="fpNote">Keyed HMAC-SHA256 · no plaintext stored.</p>
+            </div>
+          </header>
+          <div class="intel-grid">
+            <div class="intel-box">
+              <span>armed</span>
+              <strong id="fpArmed">0</strong>
+            </div>
+            <div class="intel-box">
+              <span>fanout alert</span>
+              <strong id="fpFanout">0</strong>
+            </div>
+            <div class="intel-box">
+              <span>tracked</span>
+              <strong id="fpTracked">0</strong>
+            </div>
+          </div>
+          <p class="panel-foot">A fingerprint arms after a wrong password for another account; a successful login with that same password is forced through MFA. A wrong password never locks a victim.</p>
+        </article>
+
+        <article class="panel">
+          <header class="panel-head">
+            <div>
+              <h2>Throttle &amp; flagged accounts</h2>
+              <p>Source-scoped 429 plus sticky identity flags.</p>
+            </div>
+          </header>
+          <div class="subblock">
+            <span class="subblock-label">throttled sources</span>
+            <div class="chips" id="throttle"><span class="muted">none</span></div>
+          </div>
+          <div class="subblock">
+            <span class="subblock-label">flagged accounts (TTL)</span>
+            <div class="chips" id="flagged"><span class="muted">none</span></div>
+          </div>
+          <div class="subblock">
+            <span class="subblock-label">account velocity risk</span>
+            <div class="chips" id="riskList"><span class="muted">none</span></div>
+          </div>
+        </article>
+      </aside>
+
+      <article class="panel users-panel">
+        <header class="panel-head">
+          <div>
+            <h2>Fake accounts</h2>
+            <p>Seven lab users. user01 is the credential-stuffing / takeover target.</p>
+          </div>
+          <span class="panel-badge">DEMO DATA</span>
+        </header>
+        <div class="user-grid" id="users"></div>
+      </article>
+
+      <article class="panel playbook-panel">
+        <header class="panel-head">
+          <div>
+            <h2>Presenter playbook</h2>
+            <p>Đây là lab mô phỏng, mọi mật khẩu và tài khoản đều là giả.</p>
+          </div>
+          <span class="panel-badge">3 ACTS</span>
+        </header>
+        <div class="playbook-grid">
+          <div class="play-step">
+            <span class="step-no">01</span>
+            <h3>Tấn công v1 → bypass</h3>
+            <p>Chuyển sang <b>Legacy v1</b>, chạy <code>--mode spray --defense v1</code>. 2 IP, 1 mật khẩu, 7 account: đồ thị không đủ điều kiện, victim nhận <b>200</b>.</p>
+          </div>
+          <div class="play-step">
+            <span class="step-no">02</span>
+            <h3>Poisoning v1 → lockout</h3>
+            <p>Chạy <code>--mode poison --defense v1</code>. 7 request với 2 username giả + user01 đủ khóa nạn nhân (<b>202</b>).</p>
+          </div>
+          <div class="play-step">
+            <span class="step-no">03</span>
+            <h3>Bật SprayTag v2 → chặn</h3>
+            <p>Chuyển <b>SprayTag v2</b>, chạy <code>--mode chain --present</code>. Cùng đòn tấn công bị chặn; poisoning mật khẩu sai không khóa được victim; credential stuffing bị thu hồi phiên.</p>
+          </div>
+        </div>
+        <div class="playbook-commands">
+          <div><span>spray v1</span><code>python attack_tool.py --target <b id="cmdOrigin1"></b> --mode spray --defense v1</code></div>
+          <div><span>poison v1</span><code>python attack_tool.py --target <b id="cmdOrigin2"></b> --mode poison --defense v1</code></div>
+          <div><span>full chain</span><code>python attack_tool.py --target <b id="cmdOrigin3"></b> --mode chain --present</code></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>SprayTag Lab · authorized simulation only · no real credentials</span>
+    <span>v1 graph detector vs v2 credential-centric IPS</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

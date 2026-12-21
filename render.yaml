@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: spraytag-demo
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python demo_server.py
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: DEMO_MODE
+        value: v2

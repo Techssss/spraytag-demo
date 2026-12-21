@@ -1,0 +1,2 @@
+# SprayTag demo uses only the Python standard library.
+# This file exists so Render has a standard build step.
