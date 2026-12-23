@@ -11,6 +11,7 @@ Render:
 from __future__ import annotations
 
 import json
+import ipaddress
 import os
 import posixpath
 import sys
@@ -23,6 +24,7 @@ from demo_lab import DemoLab
 ROOT = Path(__file__).resolve().parent
 WEBROOT = ROOT / "web"
 MAX_BODY = 16 * 1024
+TRUST_PROXY_HEADERS = os.environ.get("TRUST_PROXY_HEADERS", "1") == "1"
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -107,6 +109,14 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def _client_ip(self) -> str:
+        if TRUST_PROXY_HEADERS:
+            forwarded = self.headers.get("X-Forwarded-For", "")
+            if forwarded:
+                candidate = forwarded.split(",", 1)[0].strip()
+                try:
+                    return str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    pass
         return self.client_address[0]
 
     # ------------------------------------------------------------------ verbs

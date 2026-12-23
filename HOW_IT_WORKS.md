@@ -50,7 +50,7 @@ POST /api/login { username, password, ip?, surface? }
         ▼
 [1] Chuẩn hoá
     · username phải khớp regex; surface = api | web
-    · IP luôn lấy từ socket kết nối của server
+    · IP lấy từ X-Forwarded-For của reverse proxy tin cậy, fallback về socket kết nối
         │
         ▼   (chỉ khi mode = v2)
 [2] IP throttle
@@ -212,7 +212,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - Nút `+60s` / `+30m` trên dashboard = `POST /api/advance` → tăng clock ảo → session/challenge hết hạn, flag quá TTL tự rụng khi `signals()` chạy.
 - `waitout` v1: `202` → `+61s` → `200` (cửa sổ 60s quên). `waitout` v2: vẫn `202` sau 61s, chỉ hết sau khi flag 30 phút trôi qua (`+1801s`) → `200`.
 
-**IP thật.** Server không nhận IP từ body hoặc header demo. Detector dùng IP của socket kết nối. Khi chạy sau reverse proxy, hệ thống triển khai phải chuyển tiếp IP client từ proxy được tin cậy.
+**IP thật.** Server không nhận IP từ body hoặc header demo. Detector dùng IP trong `X-Forwarded-For` do reverse proxy chuyển tiếp, fallback về IP socket khi header không hợp lệ.
 
 **Reset / mode.** `Reset lab` xoá clock, events, sessions, challenges, stats, tạo lại 2 detector và trả password về mặc định. Đổi `Legacy v1` ↔ `SprayTag v2` chỉ chọn detector đang dùng, không xoá state của detector kia; `attack_tool.py` tự reset lab trước mỗi act nên demo luôn tái lập được.
 

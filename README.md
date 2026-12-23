@@ -178,8 +178,8 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 | `POST` | `/api/label` | `{"label": "<tối đa 120 ký tự>"}` | `200` state mới |
 
 - `surface`: `"api"` (mặc định) hoặc `"web"`.
-- IP được lấy từ socket kết nối của server. Không có trường IP giả lập trong API.
-- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr).
+- IP được lấy từ `X-Forwarded-For` do reverse proxy tin cậy chuyển tiếp, rồi fallback về socket kết nối. Không có trường IP giả lập trong API.
+- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr), `TRUST_PROXY_HEADERS=1` (mặc định, đọc IP client từ `X-Forwarded-For`).
 
 ## Vì sao v1 bị bypass và v2 chặn thế nào (tóm tắt để thuyết trình)
 
@@ -209,7 +209,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 ## Giới hạn của bản demo
 
 - In-memory, 1 process: state mất khi restart (đặc biệt trên Render free). Không dùng DB, không cần Redis.
-- IP trong event là IP mà server nhận được từ kết nối. Khi chạy sau reverse proxy, cần cấu hình proxy để chuyển tiếp IP client một cách đáng tin cậy.
+- IP trong event là IP client được reverse proxy tin cậy chuyển tiếp. Nếu không có header hợp lệ, server dùng IP socket.
 - Server không có xác thực cho API điều khiển (`/api/reset`, `/api/mode`, ...) — đây là lab giả, đừng gắn dữ liệu thật hay mật khẩu thật vào.
 - `detector.py` và `detector_v2.py` được copy nguyên văn; mọi thay đổi của demo nằm ở `demo_lab.py`, `demo_server.py`, `web/`, `attack_tool.py`.
 - Repo gốc `Techssss/distributed-spray-ips` không bị sửa; bản clone đối chiếu nằm ở `../distributed-spray-research/reference-ips/`.
