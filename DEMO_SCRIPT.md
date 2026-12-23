@@ -176,7 +176,7 @@ Có, ở mức trade-off: 6 lần sai trên một account từ 2 IP vẫn đẩy
 Detector không lưu plaintext, chỉ giữ fingerprint `HMAC_K(password)` (key cố định trong demo). Production: key trong KMS/HSM, xoay theo epoch; server auth vẫn băm PBKDF2 như thường (demo dùng 12k vòng cho nhanh, production 200k+).
 
 **Hỏi: Vì sao IP ghi `10.x` mà request thật đến từ một máy?**
-Demo chạy trên một máy/Render nên IP được mô phỏng qua header `X-Demo-IP` (hoặc field `ip` trong body); dashboard gắn tag `SIM`. Detector xử lý chuỗi IP y như IP thật; ở nghiên cứu, PoC HTTP thật dùng `127.0.0.x` loopback.
+Demo ghi IP mà server nhận được từ kết nối. Để có nhiều IP thật, chạy attack tool qua proxy rotation trên URL public.
 
 **Hỏi: Vì sao gọi là "distributed spray" mà demo chỉ có 2 IP?**
 Chính vì v1 chỉ cần 2 IP là đủ bypass — đó là phát hiện F1 trong báo cáo. Các kịch bản botnet 1 IP/lượt, overlap-1 chain, deque flush, complexity bomb đã kiểm chứng trong `experiments.py` (xem REPORT.md) và không đưa hết lên demo cho gọn.

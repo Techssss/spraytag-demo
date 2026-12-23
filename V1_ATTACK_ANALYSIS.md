@@ -3,6 +3,10 @@
 Tài liệu này mô tả riêng phần traffic tấn công được tạo cho Legacy v1 trong
 `attack_tool.py`. Các tài khoản và mật khẩu đều là dữ liệu giả lập của lab.
 
+Attack tool hiện không gửi IP trong body hoặc header. Các IP minh họa trong các
+bảng dưới đây mô tả các kết nối cần có trong kịch bản. Khi chạy thật, dùng
+`--proxy-file` trên URL public để mỗi request đi qua IP proxy thật.
+
 ## Cách chạy chung
 
 Khởi động server:

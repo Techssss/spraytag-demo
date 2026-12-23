@@ -218,17 +218,17 @@
       "observed": "True"
     },
     {
+      "name": "reset before stuffing",
+      "passed": true,
+      "observed": "True"
+    },
+    {
       "name": "prepare stuffing",
       "passed": true,
       "observed": "True"
     },
     {
       "name": "stuffing login",
-      "passed": true,
-      "observed": "True"
-    },
-    {
-      "name": "reset expiry",
       "passed": true,
       "observed": "True"
     },

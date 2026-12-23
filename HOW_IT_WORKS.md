@@ -11,7 +11,7 @@ Toàn bộ tài khoản, mật khẩu, IP đều là dữ liệu giả trong lab
 ```text
   Máy trình bày / laptop                        Trình duyệt (dashboard)
   python attack_tool.py                         https://<service>.onrender.com
-           │  POST /api/login (JSON + header X-Demo-IP)      │  GET /api/state mỗi 0.8s
+           │  POST /api/login (JSON, IP từ socket)           │  GET /api/state mỗi 0.8s
            ▼                                                     ▼
   ┌──────────────────────── demo_server.py (Render / local, stdlib) ─────────────────────────┐
   │  phục vụ web/ tĩnh  ·  /api/login  /api/verify_otp  /api/me  /api/state                  │
@@ -50,8 +50,7 @@ POST /api/login { username, password, ip?, surface? }
         ▼
 [1] Chuẩn hoá
     · username phải khớp regex; surface = api | web
-    · ip = body.ip hoặc header X-Demo-IP (nếu bật); không có thì lấy IP kết nối thật
-    · ip truyền vào → simulated_source = true → dashboard gắn tag SIM
+    · IP luôn lấy từ socket kết nối của server
         │
         ▼   (chỉ khi mode = v2)
 [2] IP throttle
@@ -213,7 +212,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - Nút `+60s` / `+30m` trên dashboard = `POST /api/advance` → tăng clock ảo → session/challenge hết hạn, flag quá TTL tự rụng khi `signals()` chạy.
 - `waitout` v1: `202` → `+61s` → `200` (cửa sổ 60s quên). `waitout` v2: vẫn `202` sau 61s, chỉ hết sau khi flag 30 phút trôi qua (`+1801s`) → `200`.
 
-**IP mô phỏng.** Request thật luôn đến server từ một máy, nên IP được truyền qua `ip` trong body hoặc header `X-Demo-IP` (regex IP). Server vẫn xử lý chuỗi đó y như IP thật trong mọi thuật toán, chỉ đánh dấu `simulated_source = true` để dashboard gắn tag `SIM`. Không truyền thì lấy IP kết nối thật (`simulated_source = false`).
+**IP thật.** Server không nhận IP từ body hoặc header demo. Detector dùng IP của socket kết nối. Khi chạy sau reverse proxy, hệ thống triển khai phải chuyển tiếp IP client từ proxy được tin cậy.
 
 **Reset / mode.** `Reset lab` xoá clock, events, sessions, challenges, stats, tạo lại 2 detector và trả password về mặc định. Đổi `Legacy v1` ↔ `SprayTag v2` chỉ chọn detector đang dùng, không xoá state của detector kia; `attack_tool.py` tự reset lab trước mỗi act nên demo luôn tái lập được.
 
@@ -244,5 +243,5 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - **Sao stuffing vẫn cho 4 phiên 200 trước khi bắt?** Ngưỡng là 5 account / ≥3 IP / 10 phút; trước ngưỡng đó chưa có gì bất thường. Bắt xong thì 4 phiên cũ bị thu hồi ngay nên không dùng được.
 - **Vì sao phase 2 poisoning v2 báo fanout mà nạn nhân vẫn vào được?** Fanout chỉ là cảnh báo rằng một mật khẩu bị thử trên nhiều account; mật khẩu bị thử không phải mật khẩu thật của `user01` nên không flag `user01`.
 - **Nếu kẻ tấn công đoán đúng ngay lần đầu, chưa fail ở đâu?** Không có failure → không arm → `200`. Đây là first-hit ordering, giới hạn còn mở đã ghi trong báo cáo.
-- **Vì sao IP trong demo là `10.x`?** Request thật đi từ một máy; IP được mô phỏng bằng `X-Demo-IP` (tag `SIM`). Logic detector xử lý IP y như IP thật.
+- **Vì sao cần proxy rotation để có nhiều IP?** Một máy gửi trực tiếp chỉ có một IP. Nhiều IP chỉ xuất hiện khi request đi qua nhiều proxy hoặc nhiều máy thật.
 - **Vì sao cần clock ảo?** Để demo TTL 30 phút / cửa sổ 60 giây trong vài giây; detector vẫn tính toán trên clock y như khi chạy thật.

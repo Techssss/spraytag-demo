@@ -115,14 +115,12 @@
     $("feed").innerHTML = rows.map((event) => {
       const result = RESULT_LABEL[event.result] || String(event.result || "").toUpperCase();
       const status = Number(event.status) || 0;
-      const sim = event.simulated_source && event.source && event.source !== "-"
-        ? '<span class="tag tag-sim" title="simulated IP header">SIM</span>' : "";
       const source = event.source || "-";
       const account = event.account || "-";
       const detail = event.detail ? ` title="${esc(event.detail)}"` : "";
       return `<tr${detail}>
         <td class="mono">${fmtClock(event.at)}</td>
-        <td class="src" title="${esc(source)}">${esc(source.length > 24 ? source.slice(0, 24) + "…" : source)}${sim}</td>
+        <td class="src" title="${esc(source)}">${esc(source.length > 24 ? source.slice(0, 24) + "…" : source)}</td>
         <td class="acct" title="${esc(account)}">${esc(account.length > 22 ? account.slice(0, 22) + "…" : account)}</td>
         <td>${esc(event.surface || "-")}</td>
         <td><span class="result result-${esc(event.result)}">${esc(result)}</span></td>

@@ -23,7 +23,7 @@ class ScenarioResult:
 
 
 def login(lab: DemoLab, source: str, user: str, password: str) -> tuple[int, dict]:
-    return lab.login(source, "api", user, password, simulated_source=True)
+    return lab.login(source, "api", user, password)
 
 
 def reset(lab: DemoLab, mode: str) -> None:

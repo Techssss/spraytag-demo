@@ -46,7 +46,6 @@ DEMO_PASSWORDS = {
 }
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
-SOURCE_RE = re.compile(r"^[0-9a-fA-F:.]{3,45}$")
 
 
 class SimClock:
@@ -77,7 +76,6 @@ class Event:
     result: str
     status: int
     latency_ms: float
-    simulated_source: bool
     detail: str = ""
 
 
@@ -139,7 +137,6 @@ class DemoLab:
         result: str,
         status: int,
         latency_ms: float,
-        simulated_source: bool,
         detail: str = "",
         mode: str | None = None,
     ) -> Event:
@@ -154,7 +151,6 @@ class DemoLab:
             result=result,
             status=status,
             latency_ms=round(latency_ms, 1),
-            simulated_source=simulated_source,
             detail=detail,
         )
         self.events.append(event)
@@ -196,7 +192,6 @@ class DemoLab:
                 result="session_revoked",
                 status=0,
                 latency_ms=0.0,
-                simulated_source=False,
                 detail=f"revoked {len(doomed)} session(s): {reason}"[:300],
             )
         return len(doomed)
@@ -228,7 +223,6 @@ class DemoLab:
                 result="campaign",
                 status=0,
                 latency_ms=0.0,
-                simulated_source=True,
                 detail=f"risk {campaign.risk_score}: {campaign.reason}"[:400],
                 mode=mode,
             )
@@ -250,8 +244,6 @@ class DemoLab:
         surface: str,
         username: str,
         password: str,
-        *,
-        simulated_source: bool = False,
     ) -> tuple[int, dict[str, Any]]:
         with self.lock:
             started = time.perf_counter()
@@ -272,8 +264,7 @@ class DemoLab:
                     result="rate_limited",
                     status=429,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail=f"retry_after={retry}s",
+                            detail=f"retry_after={retry}s",
                 )
                 return 429, {
                     "status": "rate_limited",
@@ -297,8 +288,7 @@ class DemoLab:
                     result="failure",
                     status=401,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail="invalid_credentials",
+                            detail="invalid_credentials",
                 )
                 return 401, {"status": "invalid_credentials", "mode": mode}
 
@@ -325,8 +315,7 @@ class DemoLab:
                     result="mfa_required",
                     status=202,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail=f"challenge issued: {campaign.reason[:180]}",
+                            detail=f"challenge issued: {campaign.reason[:180]}",
                 )
                 self.last_verdict = {
                     "verdict": "PROTECTED",
@@ -352,8 +341,7 @@ class DemoLab:
                 result="success",
                 status=200,
                 latency_ms=(time.perf_counter() - started) * 1000,
-                simulated_source=simulated_source,
-                detail="session issued",
+                    detail="session issued",
             )
             self.last_verdict = {
                 "verdict": "BYPASSED",
@@ -395,8 +383,7 @@ class DemoLab:
                     result="mfa_passed",
                     status=200,
                     latency_ms=0.0,
-                    simulated_source=True,
-                    detail="demo OTP accepted",
+                        detail="demo OTP accepted",
                 )
                 self.last_verdict = {
                     "verdict": "MFA_PASSED",
@@ -423,7 +410,6 @@ class DemoLab:
                 result="mfa_failed",
                 status=401,
                 latency_ms=0.0,
-                simulated_source=True,
                 detail=f"wrong OTP; remaining={remaining}",
             )
             return 401, {"status": "invalid_otp", "remaining_attempts": remaining}
@@ -568,8 +554,6 @@ class DemoLab:
                 "target": TARGET,
                 "users": list(DEMO_USERS),
                 "demo_otp_hint": "fixed demo OTP: " + DEMO_OTP,
-                "ip_header": "X-Demo-IP (simulation only)",
-                "source_header": "X-Demo-IP (legacy alias: X-Demo-Source)",
                 "v1": {
                     "window_s": 60,
                     "threshold": 5,

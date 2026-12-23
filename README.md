@@ -115,12 +115,12 @@ Flags hữu ích:
 | `--allow-remote` | tắt | Cho phép target không phải localhost/`*.onrender.com` (demo LAN, tự chịu trách nhiệm) |
 | `--no-color` | tắt | Tắt màu ANSI (khi copy log / terminal không hỗ trợ) |
 | `--timeout` | `10` | Timeout HTTP (giây) |
-| `--proxy-file` | tắt | File `host:port:user:password`; xoay một proxy cho mỗi request và để server nhận IP socket thật của proxy |
+| `--proxy-file` | bắt buộc cho nhiều IP | File `host:port:user:password`; xoay một proxy cho mỗi request |
 
 - `--target` có thể viết tắt không cần scheme: `spraytag-demo.onrender.com` → tự thêm `https://`.
 - Mặc định tool **từ chối** target lạ (chỉ localhost, `127.0.0.1`, `::1`, `0.0.0.0` và `*.onrender.com`) để tránh gõ nhầm sang hệ thống thật.
 - Đổi defense bằng `--defense` sẽ tự reset lab; trong `chain` mỗi act cũng tự reset.
-- Khi dùng `--proxy-file`, attack tool không gửi `ip` hoặc `X-Demo-IP`; dashboard ghi IP mà server nhìn thấy từ proxy. Proxy bên ngoài không truy cập được server local `127.0.0.1`.
+- Attack tool không gửi IP trong body hoặc header. Server luôn ghi IP kết nối thật. Muốn có nhiều IP, dùng `--proxy-file` với URL public.
 
 ## Dashboard
 
@@ -130,7 +130,7 @@ Mở `http://127.0.0.1:8000` (local) hoặc URL Render. Dashboard tự poll `/ap
 - **Last credential verdict:** kết quả lần đăng nhập gần nhất — đỏ `BYPASSED` (v1 để lọt), xanh `BLOCKED — MFA REQUIRED` (v2 ép step-up), xanh dương `MFA PASSED` (OTP đúng).
 - **Active scenario:** tên kịch bản + mô tả defense đang bật + đồng hồ ảo.
 - **Metrics:** Attempts, Failures, MFA gates, Successes, Throttled (429 trước khi băm), Campaigns, Armed fingerprints, Active sessions.
-- **Live event stream:** từng request (giờ ảo, IP, account, surface, result, HTTP status, latency); tag `SIM` = IP mô phỏng qua `X-Demo-IP`/body `ip`.
+- **Live event stream:** từng request (giờ ảo, IP kết nối, account, surface, result, HTTP status, latency).
 - **Detector campaigns:** campaign đang active (risk, targets, lý do, số IP/cặp/surface).
 - **Credential fingerprint intel:** armed / fanout / tracked fingerprint (v2); v1 hiển thị 0 và ghi rõ không có lớp credential.
 - **Throttle & flagged accounts:** IP đang bị 429, account bị flag (kèm TTL), account velocity risk.
@@ -168,7 +168,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 | `GET` | `/` | — | Dashboard (`web/index.html`) |
 | `GET` | `/api/state` | — | Snapshot đầy đủ: mode, clock, label, last_verdict, users, stats, events, campaigns, signals, config |
 | `GET` | `/api/config` | — | target, users, mode, OTP hint |
-| `POST` | `/api/login` | `{"username","password","ip"?,"surface"?}`; `ip` có thể truyền qua header `X-Demo-IP` | `200` session_token · `202` mfa_required + challenge_id + expires_in · `401` invalid_credentials · `429` rate_limited + retry_after · `400` invalid_request |
+| `POST` | `/api/login` | `{"username","password","surface"?}` | `200` session_token · `202` mfa_required + challenge_id + expires_in · `401` invalid_credentials · `429` rate_limited + retry_after · `400` invalid_request |
 | `POST` | `/api/verify_otp` | `{"challenge_id","code"}` | `200` session_token · `401` invalid_otp + remaining_attempts · `404` challenge_not_found / `401` challenge_expired |
 | `GET` | `/api/me` | Header `Authorization: Bearer <token>` | `200` account + expires_in · `401` invalid_session |
 | `POST` | `/api/mode` | `{"mode":"v1"\|"v2"}` | `200` state mới |
@@ -178,8 +178,8 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 | `POST` | `/api/label` | `{"label": "<tối đa 120 ký tự>"}` | `200` state mới |
 
 - `surface`: `"api"` (mặc định) hoặc `"web"`.
-- `ip` hợp lệ: chuỗi IP kiểu IPv4/IPv6 (regex `[0-9a-fA-F:.]{3,45}`); không truyền thì lấy IP kết nối thật và `simulated_source=false`.
-- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr), `DEMO_ALLOW_SOURCE_HEADER=0` (tắt header `X-Demo-IP`, chỉ nhận `ip` trong body).
+- IP được lấy từ socket kết nối của server. Không có trường IP giả lập trong API.
+- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr).
 
 ## Vì sao v1 bị bypass và v2 chặn thế nào (tóm tắt để thuyết trình)
 
@@ -209,7 +209,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 ## Giới hạn của bản demo
 
 - In-memory, 1 process: state mất khi restart (đặc biệt trên Render free). Không dùng DB, không cần Redis.
-- IP là **mô phỏng** qua `X-Demo-IP`/`ip` vì mọi request thật đến từ một máy; detector vẫn xử lý IP như IP thật.
+- IP trong event là IP mà server nhận được từ kết nối. Khi chạy sau reverse proxy, cần cấu hình proxy để chuyển tiếp IP client một cách đáng tin cậy.
 - Server không có xác thực cho API điều khiển (`/api/reset`, `/api/mode`, ...) — đây là lab giả, đừng gắn dữ liệu thật hay mật khẩu thật vào.
 - `detector.py` và `detector_v2.py` được copy nguyên văn; mọi thay đổi của demo nằm ở `demo_lab.py`, `demo_server.py`, `web/`, `attack_tool.py`.
 - Repo gốc `Techssss/distributed-spray-ips` không bị sửa; bản clone đối chiếu nằm ở `../distributed-spray-research/reference-ips/`.

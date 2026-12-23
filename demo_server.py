@@ -18,12 +18,11 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from demo_lab import DemoLab, SOURCE_RE
+from demo_lab import DemoLab
 
 ROOT = Path(__file__).resolve().parent
 WEBROOT = ROOT / "web"
 MAX_BODY = 16 * 1024
-ALLOW_SOURCE_HEADER = os.environ.get("DEMO_ALLOW_SOURCE_HEADER", "1") != "0"
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -68,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "Content-Type, Authorization, X-Demo-IP, X-Demo-Source",
+            "Content-Type, Authorization",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -107,16 +106,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object")
         return data
 
-    def _client_ip(self, body: dict) -> tuple[str, bool]:
-        # `source` remains an input alias for old clients. New clients should
-        # use the explicit `ip` field and X-Demo-IP header.
-        candidate = body.get("ip") or body.get("source")
-        if not candidate and ALLOW_SOURCE_HEADER:
-            candidate = self.headers.get("X-Demo-IP") or self.headers.get("X-Demo-Source")
-        candidate = str(candidate).strip() if candidate else ""
-        if candidate and SOURCE_RE.match(candidate):
-            return candidate, True
-        return self.client_address[0], False
+    def _client_ip(self) -> str:
+        return self.client_address[0]
 
     # ------------------------------------------------------------------ verbs
     def do_OPTIONS(self) -> None:  # noqa: N802
@@ -169,13 +160,12 @@ class Handler(BaseHTTPRequestHandler):
         lab: DemoLab = self.server.lab
         try:
             if path == "/api/login":
-                source, simulated = self._client_ip(body)
+                client_ip = self._client_ip()
                 status, payload = lab.login(
-                    source,
+                    client_ip,
                     str(body.get("surface", "api")),
                     str(body.get("username", "")),
                     str(body.get("password", "")),
-                    simulated_source=simulated,
                 )
                 self._send_json(payload, status)
                 return
