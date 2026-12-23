@@ -116,12 +116,11 @@ Flags hữu ích:
 | `--allow-remote` | tắt | Cho phép target không phải localhost/`*.onrender.com` (demo LAN, tự chịu trách nhiệm) |
 | `--no-color` | tắt | Tắt màu ANSI (khi copy log / terminal không hỗ trợ) |
 | `--timeout` | `10` | Timeout HTTP (giây) |
-| `--proxy-file` | bắt buộc cho nhiều IP | File `host:port:user:password`; xoay một proxy cho mỗi request |
 
 - `--target` có thể viết tắt không cần scheme: `spraytag-demo.onrender.com` → tự thêm `https://`.
 - Mặc định tool **từ chối** target lạ (chỉ localhost, `127.0.0.1`, `::1`, `0.0.0.0` và `*.onrender.com`) để tránh gõ nhầm sang hệ thống thật.
 - Đổi defense bằng `--defense` sẽ tự reset lab; trong `chain` mỗi act cũng tự reset.
-- Attack tool không gửi IP trong body hoặc header. Server luôn ghi IP kết nối thật. Muốn có nhiều IP, dùng `--proxy-file` với URL public.
+- Attack tool tự đọc `proxy.txt` và xoay một proxy cho mỗi request. Server luôn ghi IP kết nối thật. `brute` cố định proxy đầu tiên vì kịch bản này kiểm tra một IP duy nhất.
 
 ## Dashboard
 

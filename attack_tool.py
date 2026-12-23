@@ -20,9 +20,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+from pathlib import Path
 
 VERSION = "1.0"
 DEFAULT_TARGET = "http://127.0.0.1:8000"
+PROXY_FILE = Path(__file__).with_name("proxy.txt")
 
 # Windows consoles/pipes often default to cp1252; the console uses box drawing.
 for _stream in (sys.stdout, sys.stderr):
@@ -105,17 +107,19 @@ class ApiError(RuntimeError):
 
 class Api:
     def __init__(self, base: str, timeout: float = 10.0,
-                 proxies: list[str] | None = None) -> None:
+                 proxies: list[str] | None = None, fixed_proxy: bool = False) -> None:
         self.base = base.rstrip("/")
         self.timeout = timeout
         self.proxies = proxies or []
+        self.fixed_proxy = fixed_proxy
         self._proxy_index = 0
 
     def _open(self):
         if not self.proxies:
             return urllib.request.urlopen
-        proxy = self.proxies[self._proxy_index % len(self.proxies)]
-        self._proxy_index += 1
+        proxy = self.proxies[0] if self.fixed_proxy else self.proxies[self._proxy_index % len(self.proxies)]
+        if not self.fixed_proxy:
+            self._proxy_index += 1
         return urllib.request.build_opener(
             urllib.request.ProxyHandler({"http": proxy, "https": proxy})
         ).open
@@ -646,8 +650,6 @@ def main(argv: list[str] | None = None) -> int:
                         help="seconds between HTTP attempts (default: 0.15)")
     parser.add_argument("--timeout", type=float, default=10.0,
                         help="HTTP timeout in seconds (default: 10)")
-    parser.add_argument("--proxy-file", default=None,
-                        help="proxy list host:port:user:password; rotate one proxy per request")
     parser.add_argument("--present", action="store_true",
                         help="pause between acts and wait for Enter")
     parser.add_argument("--allow-remote", action="store_true",
@@ -671,12 +673,13 @@ def main(argv: list[str] | None = None) -> int:
         args.users.append(args.target_user)
 
     try:
-        args.proxies = load_proxies(args.proxy_file)
+        args.proxies = load_proxies(str(PROXY_FILE))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
     banner(args.target, args.defense if args.mode != "chain" else "v1 → v2", args.mode)
-    api = Api(args.target, timeout=args.timeout, proxies=args.proxies)
+    api = Api(args.target, timeout=args.timeout, proxies=args.proxies,
+              fixed_proxy=args.mode == "brute")
     try:
         state = api.state()
     except ApiError as exc:
