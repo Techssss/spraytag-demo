@@ -5,6 +5,4 @@ __pycache__/
 .env
 .venv/
 venv/
-proxy.txt
-sticky_proxy.txt
 spraytag.db
