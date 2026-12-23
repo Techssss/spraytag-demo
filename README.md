@@ -120,7 +120,7 @@ Flags hữu ích:
 - `--target` có thể viết tắt không cần scheme: `spraytag-demo.onrender.com` → tự thêm `https://`.
 - Mặc định tool **từ chối** target lạ (chỉ localhost, `127.0.0.1`, `::1`, `0.0.0.0` và `*.onrender.com`) để tránh gõ nhầm sang hệ thống thật.
 - Đổi defense bằng `--defense` sẽ tự reset lab; trong `chain` mỗi act cũng tự reset.
-- Attack tool tự đọc `proxy.txt` và xoay một proxy cho mỗi request. Server luôn ghi IP kết nối thật. `brute` cố định proxy đầu tiên vì kịch bản này kiểm tra một IP duy nhất.
+- Attack tool tự đọc `proxy.txt` và xoay một proxy cho mỗi request. Riêng `brute` đọc `sticky_proxy.txt` và giữ một proxy cố định cho toàn bộ chuỗi. Server luôn ghi IP kết nối thật.
 
 ## Dashboard
 

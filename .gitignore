@@ -6,4 +6,5 @@ __pycache__/
 .venv/
 venv/
 proxy.txt
+sticky_proxy.txt
 spraytag.db

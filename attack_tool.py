@@ -25,6 +25,7 @@ from pathlib import Path
 VERSION = "1.0"
 DEFAULT_TARGET = "http://127.0.0.1:8000"
 PROXY_FILE = Path(__file__).with_name("proxy.txt")
+STICKY_PROXY_FILE = Path(__file__).with_name("sticky_proxy.txt")
 
 # Windows consoles/pipes often default to cp1252; the console uses box drawing.
 for _stream in (sys.stdout, sys.stderr):
@@ -673,7 +674,8 @@ def main(argv: list[str] | None = None) -> int:
         args.users.append(args.target_user)
 
     try:
-        args.proxies = load_proxies(str(PROXY_FILE))
+        proxy_file = STICKY_PROXY_FILE if args.mode == "brute" else PROXY_FILE
+        args.proxies = load_proxies(str(proxy_file))
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
