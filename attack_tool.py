@@ -152,27 +152,38 @@ class Api:
         request = urllib.request.Request(
             self.base + path, data=data, method=method, headers=hdrs
         )
-        try:
-            with self._open()(request, timeout=self.timeout) as response:
-                raw = response.read()
-                return response.status, json.loads(raw.decode("utf-8") or "{}")
-        except urllib.error.HTTPError as exc:
-            raw = exc.read()
+        attempts = len(self.proxies) if self.proxies else 1
+        last_error = None
+        for attempt_number in range(attempts):
             try:
-                payload = json.loads(raw.decode("utf-8") or "{}")
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                payload = {"status": "http_error", "detail": raw.decode("utf-8", "replace")[:200]}
-            return exc.code, payload
-        except urllib.error.URLError as exc:
-            raise ApiError(
-                f"cannot reach {self.base}: {exc.reason}\n"
-                "  hint: start demo_server.py, or open the Render URL once to wake it."
-            ) from exc
-        except TimeoutError as exc:
-            raise ApiError(f"request timed out: {self.base}") from exc
+                with self._open()(request, timeout=self.timeout) as response:
+                    raw = response.read()
+                    return response.status, json.loads(raw.decode("utf-8") or "{}")
+            except urllib.error.HTTPError as exc:
+                raw = exc.read()
+                if self.proxies and exc.code == 403 and attempt_number + 1 < attempts:
+                    continue
+                try:
+                    payload = json.loads(raw.decode("utf-8") or "{}")
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    payload = {"status": "http_error", "detail": raw.decode("utf-8", "replace")[:200]}
+                return exc.code, payload
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last_error = exc
+                if self.proxies and attempt_number + 1 < attempts:
+                    continue
+                detail = getattr(exc, "reason", str(exc))
+                raise ApiError(
+                    f"cannot reach {self.base}: {detail}\n"
+                    "  hint: check the proxy list or open the Render URL directly."
+                ) from exc
+        raise ApiError(f"cannot reach {self.base}: {last_error}")
 
     def state(self) -> dict:
-        return self._request("GET", "/api/state")[1]
+        status, payload = self._request("GET", "/api/state")
+        if status != 200 or not isinstance(payload.get("mode"), str) or "users" not in payload:
+            raise ApiError(f"invalid lab state response (HTTP {status})")
+        return payload
 
     def login(self, username: str, password: str,
               surface: str = "api") -> tuple[int, dict]:
@@ -186,10 +197,16 @@ class Api:
         return self._request("GET", "/api/me", headers={"Authorization": f"Bearer {token}"})
 
     def reset(self, mode: str = "v2") -> dict:
-        return self._request("POST", "/api/reset", {"mode": mode})[1]
+        status, payload = self._request("POST", "/api/reset", {"mode": mode})
+        if status != 200 or payload.get("mode") != mode:
+            raise ApiError(f"lab reset failed (HTTP {status})")
+        return payload
 
     def mode(self, mode: str) -> dict:
-        return self._request("POST", "/api/mode", {"mode": mode})[1]
+        status, payload = self._request("POST", "/api/mode", {"mode": mode})
+        if status != 200 or payload.get("mode") != mode:
+            raise ApiError(f"mode switch failed (HTTP {status})")
+        return payload
 
     def advance(self, seconds: float) -> dict:
         return self._request("POST", "/api/advance", {"seconds": seconds})[1]
