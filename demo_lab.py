@@ -27,7 +27,7 @@ from detector import SprayDetector
 from detector_v2 import SprayDetectorV2
 from user_store import UserStore
 
-TARGET = "user01"
+TARGET = "xuanphong01"
 KNOWN_PASSWORD = "Summer2026!"          # the "leaked" candidate used in demos
 STUFF_PASSWORD = "Leaked#2026"          # shared password for the stuffing act
 DEMO_OTP = "246810"                     # fixed OTP for the legitimate-user path
@@ -35,15 +35,15 @@ SESSION_TTL = 300.0
 CHALLENGE_TTL = 90.0
 CHALLENGE_ATTEMPTS = 3
 
-DEMO_USERS = ("user01", "user02", "user03", "user04", "user05", "user06", "user07")
+DEMO_USERS = ("xuanphong01", "minhquan02", "hoangnam03", "thuyduong04", "quocbao05", "ngocanh06", "vietlong07")
 DEMO_PASSWORDS = {
-    "user01": KNOWN_PASSWORD,
-    "user02": "Welcome2026!",
-    "user03": "Password123!",
-    "user04": "Company@2026",
-    "user05": "Dragon#2026",
-    "user06": "Sunshine2026!",
-    "user07": "Qwerty2026!",
+    "xuanphong01": KNOWN_PASSWORD,
+    "minhquan02": "Welcome2026!",
+    "hoangnam03": "Password123!",
+    "thuyduong04": "Company@2026",
+    "quocbao05": "Dragon#2026",
+    "ngocanh06": "Sunshine2026!",
+    "vietlong07": "Qwerty2026!",
 }
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
@@ -461,7 +461,7 @@ class DemoLab:
     def prepare(self, scenario: str) -> dict[str, Any]:
         with self.lock:
             if scenario == "stuff":
-                for name in ("user02", "user03", "user04", "user05", "user06"):
+                for name in ("minhquan02", "hoangnam03", "thuyduong04", "quocbao05", "ngocanh06"):
                     self._set_password_unlocked(name, STUFF_PASSWORD)
                 self.label = "Credential stuffing - 5 accounts share a leaked password"
             elif scenario == "spray":

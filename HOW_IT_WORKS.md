@@ -114,8 +114,8 @@ Lưu ý: khi **sai mật khẩu**, dù detector vừa tạo campaign thì respon
 
 | Đòn trong demo | v1 thấy gì | Kết quả |
 | --- | --- | --- |
-| `spray` — 2 IP xoay vòng, 1 mật khẩu, 7 account | 6 failure (user02..07) + 1 success user01; 2 IP nhắm các account rời nhau | Chỉ 2 IP → không đủ component 3 IP; 2 IP không chia sẻ account nào → 0 cạnh → **0 campaign → 200** |
-| `poison` — 7 failure từ 3 IP với `user01`, `acctX`, `acctY` | 3 IP: `.1={user01,acctX}`, `.2={user01,acctX,acctY}`, `.3={acctX,acctY}` → cạnh `.1–.2`, `.2–.3`; 3 target | Campaign risk **52**; nạn nhân đăng nhập đúng → **202** (bị khóa dù kẻ tấn công không biết mật khẩu) |
+| `spray` — 2 IP xoay vòng, 1 mật khẩu, 7 account | 6 failure (minhquan02..07) + 1 success xuanphong01; 2 IP nhắm các account rời nhau | Chỉ 2 IP → không đủ component 3 IP; 2 IP không chia sẻ account nào → 0 cạnh → **0 campaign → 200** |
+| `poison` — 7 failure từ 3 IP với `xuanphong01`, `acctX`, `acctY` | 3 IP: `.1={xuanphong01,acctX}`, `.2={xuanphong01,acctX,acctY}`, `.3={acctX,acctY}` → cạnh `.1–.2`, `.2–.3`; 3 target | Campaign risk **52**; nạn nhân đăng nhập đúng → **202** (bị khóa dù kẻ tấn công không biết mật khẩu) |
 | `waitout` — như trên rồi chờ 61 giây | Tua +61s → mọi failure cũ hơn 60s bị loại | Campaign biến mất → đăng nhập lại **200** |
 | `stuff` — 5 account đăng nhập đúng bằng `Leaked#2026` | Chỉ ghi failure → **0 failure** | 0 tín hiệu, 5 session sống bình thường |
 
@@ -137,15 +137,15 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
   - Nếu `fp` đang armed → flag account `sprayed_password_used` (strong).
 - Ý nghĩa: đổi bao nhiêu IP, chia bao nhiêu đợt, cửa sổ 60 giây hay 60 phút đều không ảnh hưởng — cái bị bám là **giá trị mật khẩu**.
 
-**Demo `spray --defense v2`:** 6 lần sai `Summer2026!` ở `user02..user07` → sau lần đầu fp đã armed, sau lần thứ 3 fp có fanout alert. `user01` đăng nhập đúng bằng chính `Summer2026!` → fp armed + là mật khẩu thật → flag `sprayed_password_used` → campaign **risk 95**, target `user01` → **202**, không cấp session. Dashboard: Armed fingerprints 1, Fanout alert 1, `user01` flagged 30m.
+**Demo `spray --defense v2`:** 6 lần sai `Summer2026!` ở `minhquan02..vietlong07` → sau lần đầu fp đã armed, sau lần thứ 3 fp có fanout alert. `xuanphong01` đăng nhập đúng bằng chính `Summer2026!` → fp armed + là mật khẩu thật → flag `sprayed_password_used` → campaign **risk 95**, target `xuanphong01` → **202**, không cấp session. Dashboard: Armed fingerprints 1, Fanout alert 1, `xuanphong01` flagged 30m.
 
 ### 4.2 Real-password-tag binding (chống lockout poisoning)
 
 - Account chỉ bị lớp fingerprint flag khi **mật khẩu đăng nhập đúng của chính nó** trùng với fingerprint đang bị spray.
-- Spray mật khẩu **sai** (dù cố tình nhắm vào `user01` + account giả) → không account thật nào có real tag bằng fingerprint đó → **không ai bị gate**. Fanout alert vẫn có thể bật (tín hiệu tình báo), nhưng không khóa nạn nhân.
+- Spray mật khẩu **sai** (dù cố tình nhắm vào `xuanphong01` + account giả) → không account thật nào có real tag bằng fingerprint đó → **không ai bị gate**. Fanout alert vẫn có thể bật (tín hiệu tình báo), nhưng không khóa nạn nhân.
 
-**Demo `poison --defense v2`, phase 1:** 7 mật khẩu sai khác nhau → mỗi fp chỉ gặp 1 account → `armed=7, fanout=0, tracked=7`; `user01` đăng nhập đúng → **200**.
-**Phase 2:** cùng mật khẩu sai `Poison2026!` trên `user01`, `acctX`, `acctY` → fp này đủ 3 account → fanout alert bật (`armed=1, fanout=1`); nhưng real tag của `user01` là `HMAC(Summer2026!)`, không phải `Poison2026!` → `user01` vẫn **200** (`POISONING FAILED — VICTIM OK`).
+**Demo `poison --defense v2`, phase 1:** 7 mật khẩu sai khác nhau → mỗi fp chỉ gặp 1 account → `armed=7, fanout=0, tracked=7`; `xuanphong01` đăng nhập đúng → **200**.
+**Phase 2:** cùng mật khẩu sai `Poison2026!` trên `xuanphong01`, `acctX`, `acctY` → fp này đủ 3 account → fanout alert bật (`armed=1, fanout=1`); nhưng real tag của `xuanphong01` là `HMAC(Summer2026!)`, không phải `Poison2026!` → `xuanphong01` vẫn **200** (`POISONING FAILED — VICTIM OK`).
 
 ### 4.3 Retroactive flagging + thu hồi phiên
 
@@ -159,7 +159,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - `value ≥ 5.0` → flag `account_velocity(value)` (mức weak, risk 75). Không reset khi đổi IP.
 - 5 lần sai dồn dập là đủ ngưỡng; sai thưa dần thì giá trị tự tàn theo thời gian (half-life 1 giờ).
 
-**Demo `brute --defense v2`:** 5 lần sai `user01` từ `10.30.0.1` → value = 5 → flag. Lần 6 từ cùng IP → **429 trước khi băm**. Thêm 1 lần sai từ `10.30.0.2` (IP mới nên không bị throttle) → value ≈ 6. Mật khẩu đúng từ `10.30.0.3` → account đang bị flag → **202**.
+**Demo `brute --defense v2`:** 5 lần sai `xuanphong01` từ `10.30.0.1` → value = 5 → flag. Lần 6 từ cùng IP → **429 trước khi băm**. Thêm 1 lần sai từ `10.30.0.2` (IP mới nên không bị throttle) → value ≈ 6. Mật khẩu đúng từ `10.30.0.3` → account đang bị flag → **202**.
 
 ### 4.5 Success-burst (bắt credential stuffing)
 
@@ -167,7 +167,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - `fresh` = các account có lần thành công đầu tiên nằm trong 600 giây; `IPs` = các IP có success trong 600 giây.
 - `len(fresh) ≥ 5` **và** `IPs ≥ 3` → flag mọi account trong `fresh` với `success_burst(N accounts)` (strong, risk 95) → campaign → thu hồi session.
 
-**Demo `stuff --defense v2`:** 4 lần đầu (user02..05, 4 IP khác nhau) chưa đủ ngưỡng → `200` + session. Lần 5 (user06, IP thứ 5) làm `fresh=5`, `IPs=5` → burst → flag cả 5 account → campaign risk 95 → 4 session cũ bị thu hồi → `user06` nhận **202**. Attack tool kiểm tra lại 4 token cũ qua `/api/me`: cả 4 đều `401` (`STUFFING CAUGHT`).
+**Demo `stuff --defense v2`:** 4 lần đầu (minhquan02..05, 4 IP khác nhau) chưa đủ ngưỡng → `200` + session. Lần 5 (ngocanh06, IP thứ 5) làm `fresh=5`, `IPs=5` → burst → flag cả 5 account → campaign risk 95 → 4 session cũ bị thu hồi → `ngocanh06` nhận **202**. Attack tool kiểm tra lại 4 token cũ qua `/api/me`: cả 4 đều `401` (`STUFFING CAUGHT`).
 
 ### 4.6 IP-scoped throttle
 
@@ -188,7 +188,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - `signals()` gom account đang bị flag:
   - reason `sprayed_password_used` hoặc `success_burst` → campaign **risk 95** (strong);
   - reason `account_velocity(...)` → campaign **risk 75**.
-  - `targets` = các account trong nhóm; `reason` = `"user01=sprayed_password_used; ..."`; `IPs`/`surfaces` lấy từ lịch sử account.
+  - `targets` = các account trong nhóm; `reason` = `"xuanphong01=sprayed_password_used; ..."`; `IPs`/`surfaces` lấy từ lịch sử account.
 - `DemoLab._matching_campaign` gate nếu username đăng nhập nằm trong `targets`; `signals()["flagged_accounts"]` cấp TTL còn lại cho dashboard (chip `30m 00s`).
 
 ### Bảng nhớ nhanh
@@ -216,7 +216,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 
 **Reset / mode.** `Reset lab` xoá clock, events, sessions, challenges, stats, tạo lại 2 detector và trả password về mặc định. Đổi `Legacy v1` ↔ `SprayTag v2` chỉ chọn detector đang dùng, không xoá state của detector kia; `attack_tool.py` tự reset lab trước mỗi act nên demo luôn tái lập được.
 
-**Password mặc định của lab:** `user01=Summer2026!`, `user02=Welcome2026!`, `user03=Password123!`, `user04=Company@2026`, `user05=Dragon#2026`, `user06=Sunshine2026!`, `user07=Qwerty2026!`. Act `stuff` gọi `prepare("stuff")` để đặt `user02..user06` dùng chung `Leaked#2026`.
+**Password mặc định của lab:** `xuanphong01=Summer2026!`, `minhquan02=Welcome2026!`, `hoangnam03=Password123!`, `thuyduong04=Company@2026`, `quocbao05=Dragon#2026`, `ngocanh06=Sunshine2026!`, `vietlong07=Qwerty2026!`. Act `stuff` gọi `prepare("stuff")` để đặt `minhquan02..ngocanh06` dùng chung `Leaked#2026`.
 
 ---
 
@@ -241,7 +241,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 
 - **Sao trả 202 mà không khóa luôn?** Tránh lockout DoS; `202` là "mời xác thực bước 2", không tiết lộ mật khẩu đúng/sai cho kẻ tấn công.
 - **Sao stuffing vẫn cho 4 phiên 200 trước khi bắt?** Ngưỡng là 5 account / ≥3 IP / 10 phút; trước ngưỡng đó chưa có gì bất thường. Bắt xong thì 4 phiên cũ bị thu hồi ngay nên không dùng được.
-- **Vì sao phase 2 poisoning v2 báo fanout mà nạn nhân vẫn vào được?** Fanout chỉ là cảnh báo rằng một mật khẩu bị thử trên nhiều account; mật khẩu bị thử không phải mật khẩu thật của `user01` nên không flag `user01`.
+- **Vì sao phase 2 poisoning v2 báo fanout mà nạn nhân vẫn vào được?** Fanout chỉ là cảnh báo rằng một mật khẩu bị thử trên nhiều account; mật khẩu bị thử không phải mật khẩu thật của `xuanphong01` nên không flag `xuanphong01`.
 - **Nếu kẻ tấn công đoán đúng ngay lần đầu, chưa fail ở đâu?** Không có failure → không arm → `200`. Đây là first-hit ordering, giới hạn còn mở đã ghi trong báo cáo.
 - **Vì sao cần proxy rotation để có nhiều IP?** Một máy gửi trực tiếp chỉ có một IP. Nhiều IP chỉ xuất hiện khi request đi qua nhiều proxy hoặc nhiều máy thật.
 - **Vì sao cần clock ảo?** Để demo TTL 30 phút / cửa sổ 60 giây trong vài giây; detector vẫn tính toán trên clock y như khi chạy thật.

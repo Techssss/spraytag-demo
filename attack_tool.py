@@ -31,7 +31,7 @@ for _stream in (sys.stdout, sys.stderr):
             _stream.reconfigure(encoding="utf-8", errors="replace")
         except (OSError, ValueError):
             pass
-TARGET_USER = "user01"
+TARGET_USER = "xuanphong01"
 KNOWN_PASSWORD = "Summer2026!"
 STUFF_PASSWORD = "Leaked#2026"
 DEFAULT_USERS = ["user%02d" % i for i in range(1, 8)]
@@ -371,7 +371,7 @@ def run_slow(api: Api, args: argparse.Namespace, defense: str,
         act_header(*act, "LOW-AND-SLOW SPRAY",
                    "one candidate every 10 simulated seconds; v1's 60s window forgets it")
     reset_lab(api, defense, "Low-and-slow spray - 10s virtual spacing")
-    for index, user in enumerate(("user02", "user03", "user04", "user05")):
+    for index, user in enumerate(("minhquan02", "hoangnam03", "thuyduong04", "quocbao05")):
         attempt(api, user, args.password, args)
         api.advance(10)
         print(f"  {dim('[~]')} simulated clock advanced +10s")
@@ -395,8 +395,8 @@ def run_stuff(api: Api, args: argparse.Namespace, defense: str,
                    "five accounts share one leaked password; each login comes from a new IP")
     reset_lab(api, defense, "Credential stuffing - 5 accounts share a leaked password")
     api.prepare("stuff")
-    print(f"  {dim('[*]')} leaked password {bad(STUFF_PASSWORD)} seeded on user02..user06")
-    accounts = ("user02", "user03", "user04", "user05", "user06")
+    print(f"  {dim('[*]')} leaked password {bad(STUFF_PASSWORD)} seeded on minhquan02..ngocanh06")
+    accounts = ("minhquan02", "hoangnam03", "thuyduong04", "quocbao05", "ngocanh06")
     tokens: dict[str, str] = {}
     statuses = []
     for user in accounts:
@@ -424,8 +424,8 @@ def run_stuff(api: Api, args: argparse.Namespace, defense: str,
 
 def _poison_events() -> list[tuple[str, str]]:
     return [
-        ("user01", "PoisonA1!"), ("acctX", "PoisonA2!"),
-        ("user01", "PoisonB1!"), ("acctX", "PoisonB2!"),
+        ("xuanphong01", "PoisonA1!"), ("acctX", "PoisonA2!"),
+        ("xuanphong01", "PoisonB1!"), ("acctX", "PoisonB2!"),
         ("acctY", "PoisonB3!"), ("acctX", "PoisonC1!"),
         ("acctY", "PoisonC2!"),
     ]
@@ -437,7 +437,7 @@ def run_poison(api: Api, args: argparse.Namespace, defense: str,
         act_header(*act, "LOCKOUT POISONING",
                    "7 failures, 3 IPs, 2 fake usernames + the victim; no valid credential needed")
     reset_lab(api, defense, "Lockout poisoning - 7 failures, 3 sources, 2 decoy usernames")
-    print(f"  {dim('[*]')} spraying distinct wrong passwords at user01 + acctX + acctY")
+    print(f"  {dim('[*]')} spraying distinct wrong passwords at xuanphong01 + acctX + acctY")
     for user, password in _poison_events():
         attempt(api, user, password, args)
     print(f"  {dim('[*]')} victim {bold(args.target_user)} now logs in with the real password")
@@ -449,9 +449,9 @@ def run_poison(api: Api, args: argparse.Namespace, defense: str,
 
     if defense == "v2":
         print()
-        print(f"  {dim('[*]')} phase 2: same WRONG password on user01 + acctX + acctY")
+        print(f"  {dim('[*]')} phase 2: same WRONG password on xuanphong01 + acctX + acctY")
         reset_lab(api, "v2", "Same-wrong-password poisoning - real-tag binding")
-        for index, user in enumerate(("user01", "acctX", "acctY")):
+        for index, user in enumerate(("xuanphong01", "acctX", "acctY")):
             attempt(api, user, "Poison2026!", args)
         status2, _ = attempt(api, args.target_user, args.password, args)
         telemetry(api)
@@ -488,8 +488,8 @@ def run_waitout(api: Api, args: argparse.Namespace, defense: str,
         return {"outcome": "HELD", "status": second}
 
     reset_lab(api, "v2", "Wait-out v2 - sticky flag TTL")
-    print(f"  {dim('[*]')} arming the fingerprint with one failure on user02")
-    attempt(api, "user02", args.password, args)
+    print(f"  {dim('[*]')} arming the fingerprint with one failure on minhquan02")
+    attempt(api, "minhquan02", args.password, args)
     first, _ = attempt(api, args.target_user, args.password, args)
     print(f"  {dim('[*]')} first victim login: {bold(first)} · advancing +61 simulated seconds")
     api.advance(61)

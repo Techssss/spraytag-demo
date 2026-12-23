@@ -14,13 +14,13 @@ ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DEMO_DB_PATH", ROOT / "spraytag.db"))
 
 PROFILES = {
-    "user01": ("Nguyen An", "an.nguyen@example.test", "Security", "Analyst", "active"),
-    "user02": ("Tran Bao", "bao.tran@example.test", "Finance", "Accountant", "active"),
-    "user03": ("Le Chi", "chi.le@example.test", "Sales", "Executive", "active"),
-    "user04": ("Pham Dung", "dung.pham@example.test", "Engineering", "Developer", "active"),
-    "user05": ("Vo Ha", "ha.vo@example.test", "Operations", "Coordinator", "active"),
-    "user06": ("Do Khang", "khang.do@example.test", "Marketing", "Specialist", "active"),
-    "user07": ("Bui Linh", "linh.bui@example.test", "Support", "Administrator", "active"),
+    "xuanphong01": ("Xuan Phong", "xuan.phong@example.test", "Security", "Analyst", "active"),
+    "minhquan02": ("Minh Quan", "minh.quan@example.test", "Finance", "Accountant", "active"),
+    "hoangnam03": ("Hoang Nam", "hoang.nam@example.test", "Sales", "Executive", "active"),
+    "thuyduong04": ("Thuy Duong", "thuy.duong@example.test", "Engineering", "Developer", "active"),
+    "quocbao05": ("Quoc Bao", "quoc.bao@example.test", "Operations", "Coordinator", "active"),
+    "ngocanh06": ("Ngoc Anh", "ngoc.anh@example.test", "Marketing", "Specialist", "active"),
+    "vietlong07": ("Viet Long", "viet.long@example.test", "Support", "Administrator", "active"),
 }
 
 
@@ -51,6 +51,7 @@ class UserStore:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )"""
             )
+            db.execute("DELETE FROM users WHERE username GLOB 'user0[1-7]'")
 
     @staticmethod
     def _hash(password: str, salt: bytes) -> bytes:

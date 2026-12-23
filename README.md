@@ -95,11 +95,11 @@ python attack_tool.py --target <URL> --mode <mode> [--defense v1|v2] [--present]
 | `--mode` | Kịch bản | Kết quả trên v1 | Kết quả trên v2 |
 | --- | --- | --- | --- |
 | `recon` | Chỉ xem telemetry + danh sách account, không gửi login | — | — |
-| `spray` | 2 IP xoay vòng, 1 mật khẩu `Summer2026!` thử lần lượt `user02..user07`, `user01` thử cuối | **BYPASSED** `200` (session issued) | **BLOCKED** `202` (MFA required) |
+| `spray` | 2 IP xoay vòng, 1 mật khẩu `Summer2026!` thử lần lượt `minhquan02..vietlong07`, `xuanphong01` thử cuối | **BYPASSED** `200` (session issued) | **BLOCKED** `202` (MFA required) |
 | `brute` | 5 lần sai cùng IP, lần 6 bị chặn; thêm 1 lần sai từ IP khác; mật khẩu đúng từ IP thứ 3 | **BYPASSED** `200` | **BLOCKED** `202` (lần 6: `429` trước khi băm) |
 | `slow` | Mỗi 10 giây mô phỏng thử một account, IP mới mỗi lần | **BYPASSED** `200` | **BLOCKED** `202` |
-| `stuff` | 5 account (`user02..user06`) đăng nhập đúng bằng mật khẩu rò rỉ chung `Leaked#2026`, mỗi login một IP | **STUFFING SUCCEEDED** (5 phiên, không cảnh báo) | **STUFFING CAUGHT** (lần 5 `202`, thu hồi 4 phiên trước) |
-| `poison` | 7 failure từ 3 IP với `user01` + 2 username giả `acctX`, `acctY`; sau đó victim đăng nhập đúng | **VICTIM LOCKED OUT** `202` | Phase 2: cùng mật khẩu sai `Poison2026!` cho 3 account → fanout alert nhưng victim vẫn `200` (**POISONING FAILED — VICTIM OK**) |
+| `stuff` | 5 account (`minhquan02..ngocanh06`) đăng nhập đúng bằng mật khẩu rò rỉ chung `Leaked#2026`, mỗi login một IP | **STUFFING SUCCEEDED** (5 phiên, không cảnh báo) | **STUFFING CAUGHT** (lần 5 `202`, thu hồi 4 phiên trước) |
+| `poison` | 7 failure từ 3 IP với `xuanphong01` + 2 username giả `acctX`, `acctY`; sau đó victim đăng nhập đúng | **VICTIM LOCKED OUT** `202` | Phase 2: cùng mật khẩu sai `Poison2026!` cho 3 account → fanout alert nhưng victim vẫn `200` (**POISONING FAILED — VICTIM OK**) |
 | `waitout` | Lấy `202`, tua đồng hồ ảo +61s rồi thử lại | **WAIT-OUT BYPASSED** (`202 → 200` sau 61s) | **STICKY FLAG HELD 61s** (vẫn `202`; hết hạn sau 30 phút → `200`) |
 | `chain` | Chạy 5 act: v1 spray → v1 poison → v2 spray → v2 poison → v2 stuffing, in bảng **DEMO SUMMARY** đối chiếu | 2/2 kỳ vọng đúng | 3/3 kỳ vọng đúng |
 
@@ -110,8 +110,8 @@ Flags hữu ích:
 | `--defense v1\|v2` | `v2` | Defense dùng cho act lẻ; `chain` tự chạy cả hai |
 | `--present` | tắt | Chờ Enter trước khi bắt đầu / giữa các act |
 | `--delay` | `0.15` | Nghỉ giữa các request (giây) |
-| `--users` | `user01..user07` | Danh sách account cách nhau bởi dấu phẩy |
-| `--target-user` | `user01` | Account nạn nhân |
+| `--users` | `xuanphong01..vietlong07` | Danh sách account cách nhau bởi dấu phẩy |
+| `--target-user` | `xuanphong01` | Account nạn nhân |
 | `--password` | `Summer2026!` | Mật khẩu đúng của nạn nhân |
 | `--allow-remote` | tắt | Cho phép target không phải localhost/`*.onrender.com` (demo LAN, tự chịu trách nhiệm) |
 | `--no-color` | tắt | Tắt màu ANSI (khi copy log / terminal không hỗ trợ) |
@@ -135,7 +135,7 @@ Mở `http://127.0.0.1:8000` (local) hoặc URL Render. Dashboard tự poll `/ap
 - **Detector campaigns:** campaign đang active (risk, targets, lý do, số IP/cặp/surface).
 - **Credential fingerprint intel:** armed / fanout / tracked fingerprint (v2); v1 hiển thị 0 và ghi rõ không có lớp credential.
 - **Throttle & flagged accounts:** IP đang bị 429, account bị flag (kèm TTL), account velocity risk.
-- **Fake accounts:** 7 account, session đang sống, risk, flagged, đánh dấu `TARGET` cho `user01`.
+- **Fake accounts:** 7 account, session đang sống, risk, flagged, đánh dấu `TARGET` cho `xuanphong01`.
 - **Presenter playbook:** 3 act chính + lệnh copy nhanh.
 
 Mẹo: dùng chung một URL Render cho cả lớp thì mọi người thấy cùng một state — tránh mở hai máy cùng bấm Reset.
@@ -144,16 +144,16 @@ Mẹo: dùng chung một URL Render cho cả lớp thì mọi người thấy c�
 
 | Account | Vai trò | Mật khẩu mặc định |
 | --- | --- | --- |
-| `user01` | Nạn nhân / takeover target | `Summer2026!` |
-| `user02` | Account bị spray / seed cho stuffing | `Welcome2026!` |
-| `user03` | — | `Password123!` |
-| `user04` | — | `Company@2026` |
-| `user05` | — | `Dragon#2026` |
-| `user06` | — | `Sunshine2026!` |
-| `user07` | — | `Qwerty2026!` |
+| `xuanphong01` | Nạn nhân / takeover target | `Summer2026!` |
+| `minhquan02` | Account bị spray / seed cho stuffing | `Welcome2026!` |
+| `hoangnam03` | — | `Password123!` |
+| `thuyduong04` | — | `Company@2026` |
+| `quocbao05` | — | `Dragon#2026` |
+| `ngocanh06` | — | `Sunshine2026!` |
+| `vietlong07` | — | `Qwerty2026!` |
 
-- `prepare("stuff")` đổi `user02..user06` sang mật khẩu rò rỉ chung `Leaked#2026` (act credential stuffing).
-- `prepare("spray")` đặt lại `user01` về `Summer2026!`; `prepare("restore-passwords")` khôi phục toàn bộ mặc định.
+- `prepare("stuff")` đổi `minhquan02..ngocanh06` sang mật khẩu rò rỉ chung `Leaked#2026` (act credential stuffing).
+- `prepare("spray")` đặt lại `xuanphong01` về `Summer2026!`; `prepare("restore-passwords")` khôi phục toàn bộ mặc định.
 - **MFA OTP demo:** mã cố định `246810`; challenge sống 90 giây, thử sai tối đa 3 lần rồi hủy; OTP đúng → cấp session.
 - **Session:** sống 300 giây ảo; v2 thu hồi toàn bộ session của các account thuộc campaign mạnh (`sprayed_password_used`, `success_burst`).
 - PBKDF2-HMAC-SHA256 12.000 vòng cho nhanh khi demo (production khuyến nghị 200.000+ như trong báo cáo nghiên cứu).
