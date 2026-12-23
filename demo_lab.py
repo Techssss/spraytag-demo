@@ -568,7 +568,8 @@ class DemoLab:
                 "target": TARGET,
                 "users": list(DEMO_USERS),
                 "demo_otp_hint": "fixed demo OTP: " + DEMO_OTP,
-                "source_header": "X-Demo-Source (simulation only)",
+                "ip_header": "X-Demo-IP (simulation only)",
+                "source_header": "X-Demo-IP (legacy alias: X-Demo-Source)",
                 "v1": {
                     "window_s": 60,
                     "threshold": 5,

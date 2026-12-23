@@ -28,7 +28,7 @@ Toàn bộ account/mật khẩu/IP đều là dữ liệu giả trong lab.
 
 **Lời thoại:**
 
-> "Repo gốc là một hệ thống IPS chống distributed password spraying: dùng đồ thị IP–account trong cửa sổ 60 giây, đủ điều kiện thì bắt người dùng nhập TOTP. Nhóm em red-team chính implementation gốc và tìm ra 13 kịch bản bypass; đồng thời đề xuất hướng phòng thủ mới **SprayTag** — chuyển trọng tâm từ *topology nguồn* sang *credential và identity*. Đây là demo live: bên trái là red-team console, bên phải là dashboard của lab giả lập. Tất cả tài khoản, mật khẩu, IP đều là giả. Lab đang chạy trên Render, hai chế độ phòng thủ: **Legacy v1** là code gốc, **SprayTag v2** là prototype mới."
+> "Repo gốc là một hệ thống IPS chống distributed password spraying: dùng đồ thị IP–account trong cửa sổ 60 giây, đủ điều kiện thì bắt người dùng nhập TOTP. Nhóm em red-team chính implementation gốc và tìm ra 13 kịch bản bypass; đồng thời đề xuất hướng phòng thủ mới **SprayTag** — chuyển trọng tâm từ *topology IP* sang *credential và identity*. Đây là demo live: bên trái là red-team console, bên phải là dashboard của lab giả lập. Tất cả tài khoản, mật khẩu, IP đều là giả. Lab đang chạy trên Render, hai chế độ phòng thủ: **Legacy v1** là code gốc, **SprayTag v2** là prototype mới."
 
 Chỉ nhanh vào dashboard: 7 account giả, `user01` là nạn nhân; thanh trên có nút chuyển v1/v2, +60s/+30m và Reset.
 
@@ -109,7 +109,7 @@ Bấm Enter sang Act 5.
 
 **Lời thoại:**
 
-> "Kịch bản cuối là credential stuffing — chỗ v1 hoàn toàn mù vì không có failure nào. 5 tài khoản dùng chung một mật khẩu rò rỉ, mỗi lần đăng nhập từ một IP khác. Bốn lần đầu thành công bình thường và được cấp session — vì lúc đó chưa có gì bất thường. Đến lần thứ 5, v2 thấy **5 account khác nhau đăng nhập thành công lần đầu từ 5 nguồn trong vài giây** → success-burst: lần thứ 5 bị **202**, đồng thời toàn bộ phiên cấp trước đó bị **thu hồi**. Tool vừa gọi `/api/me` bằng 4 token cũ: cả 4 đều 401."
+> "Kịch bản cuối là credential stuffing — chỗ v1 hoàn toàn mù vì không có failure nào. 5 tài khoản dùng chung một mật khẩu rò rỉ, mỗi lần đăng nhập từ một IP khác. Bốn lần đầu thành công bình thường và được cấp session — vì lúc đó chưa có gì bất thường. Đến lần thứ 5, v2 thấy **5 account khác nhau đăng nhập thành công lần đầu từ 5 IP trong vài giây** → success-burst: lần thứ 5 bị **202**, đồng thời toàn bộ phiên cấp trước đó bị **thu hồi**. Tool vừa gọi `/api/me` bằng 4 token cũ: cả 4 đều 401."
 
 Chỉ dashboard: verdict xanh **BLOCKED — MFA REQUIRED** cho `user06`; event stream có dòng `REVOKED` (session_revoked), `CAMPAIGN`, 4 `SUCCESS` cũ; campaign `risk 95`, targets `user02..user06`; 5 account bị flag 30m; Active sessions 0; metrics Failures 0 / Successes 4 / MFA gates 1 — "không có một failure nào mà vẫn bắt được".
 
@@ -175,8 +175,8 @@ Có, ở mức trade-off: 6 lần sai trên một account từ 2 IP vẫn đẩy
 **Hỏi: HMAC key để ở đâu? Có lộ mật khẩu không?**
 Detector không lưu plaintext, chỉ giữ fingerprint `HMAC_K(password)` (key cố định trong demo). Production: key trong KMS/HSM, xoay theo epoch; server auth vẫn băm PBKDF2 như thường (demo dùng 12k vòng cho nhanh, production 200k+).
 
-**Hỏi: Vì sao source IP ghi `10.x` mà request thật đến từ một máy?**
-Demo chạy trên một máy/Render nên IP nguồn được mô phỏng qua header `X-Demo-Source` (hoặc field `source` trong body); dashboard gắn tag `SIM`. Detector xử lý chuỗi source y như IP thật; ở nghiên cứu, PoC HTTP thật dùng `127.0.0.x` loopback.
+**Hỏi: Vì sao IP ghi `10.x` mà request thật đến từ một máy?**
+Demo chạy trên một máy/Render nên IP được mô phỏng qua header `X-Demo-IP` (hoặc field `ip` trong body); dashboard gắn tag `SIM`. Detector xử lý chuỗi IP y như IP thật; ở nghiên cứu, PoC HTTP thật dùng `127.0.0.x` loopback.
 
 **Hỏi: Vì sao gọi là "distributed spray" mà demo chỉ có 2 IP?**
 Chính vì v1 chỉ cần 2 IP là đủ bypass — đó là phát hiện F1 trong báo cáo. Các kịch bản botnet 1 IP/lượt, overlap-1 chain, deque flush, complexity bomb đã kiểm chứng trong `experiments.py` (xem REPORT.md) và không đưa hết lên demo cho gọn.

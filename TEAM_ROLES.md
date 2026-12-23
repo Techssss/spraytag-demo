@@ -45,8 +45,8 @@ Benchmark ◄──(kết quả đo, hồi quy)── Backend / Infrastructure �
     2. Real-password-tag binding — chỉ gate account có real tag trùng fingerprint đang bị spray.
     3. Retroactive flagging + revoke session khi campaign mạnh.
     4. Account velocity giảm theo half-life 1 giờ, ngưỡng 5.
-    5. Success-burst: ≥ 5 account mới đăng nhập thành công từ ≥ 3 nguồn trong 10 phút.
-    6. Source-scoped throttle: ≥ 5 failure / 60 giây / IP → 429 trước khi băm mật khẩu.
+    5. Success-burst: ≥ 5 account mới đăng nhập thành công từ ≥ 3 IP trong 10 phút.
+    6. IP-scoped throttle: ≥ 5 failure / 60 giây / IP → 429 trước khi băm mật khẩu.
   - State enforcement nằm trong map theo key, không bị deque `maxlen=512` xoá.
 - **Dashboard (`web/index.html`, `web/style.css`, `web/app.js`, `web/favicon.svg`)**
   - HTML/CSS/JS thuần, không CDN, không phụ thuộc ngoài; poll `/api/state` mỗi 0.8 giây.
@@ -121,7 +121,7 @@ Benchmark ◄──(kết quả đo, hồi quy)── Backend / Infrastructure �
   - `_check_campaigns` ghi event campaign khi detector tạo campaign mới.
   - v2: campaign mạnh (`sprayed_password_used`, `success_burst`) → thu hồi toàn bộ session của account liên quan (`session_revoked`) → token cũ trả `401`.
   - Flag sticky TTL 30 phút giữ hiệu lực gate qua đòn `waitout`.
-  - `429` từ source throttle không được ghi thành failure; `202` không tiết lộ mật khẩu đúng hay sai.
+  - `429` từ IP throttle không được ghi thành failure; `202` không tiết lộ mật khẩu đúng hay sai.
 - **Cân bằng bảo mật – khả dụng**
   - Kết hợp real-tag binding để mật khẩu sai không khóa được nạn nhân (chống lockout DoS).
   - Kiểm chứng hành vi từng act (`spray`, `brute`, `poison`, `waitout`, `stuff`): mã trả về, session bị thu hồi, thông điệp lỗi; đóng góp phần Q&A về response cho `DEMO_SCRIPT.md`.
@@ -144,7 +144,7 @@ Benchmark ◄──(kết quả đo, hồi quy)── Backend / Infrastructure �
   - Static `web/` với MIME chuẩn, SPA fallback về `index.html`, chặn path traversal; CORS + `OPTIONS 204`; `HEAD`.
   - Giới hạn body 16 KB (trả 400 và đóng kết nối nếu vượt), xử lý lỗi JSON; nuốt traceback `ConnectionResetError` / `BrokenPipeError` để log Render gọn.
   - Biến môi trường: `PORT`, `HOST`, `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE`, `DEMO_ALLOW_SOURCE_HEADER`.
-  - Nguồn IP mô phỏng: nhận `source` trong body hoặc header `X-Demo-Source` (khớp regex IP), không có thì lấy IP kết nối thật; state dùng chung qua `DemoLab` có khóa.
+  - IP mô phỏng: nhận `ip` trong body hoặc header `X-Demo-IP` (khớp regex IP), không có thì lấy IP kết nối thật; state dùng chung qua `DemoLab` có khóa.
 - **Đóng gói & deploy Render**
   - `render.yaml`: Blueprint free plan, region Singapore, Python, build `pip install -r requirements.txt`, start `python demo_server.py`, health check `/healthz`.
   - `requirements.txt`, `.python-version` (3.11), `.gitignore`; README phần deploy; repo GitHub `Techssss/spraytag-demo`.

@@ -11,7 +11,7 @@ Toàn bộ tài khoản, mật khẩu, IP đều là dữ liệu giả trong lab
 ```text
   Máy trình bày / laptop                        Trình duyệt (dashboard)
   python attack_tool.py                         https://<service>.onrender.com
-           │  POST /api/login (JSON + header X-Demo-Source)      │  GET /api/state mỗi 0.8s
+           │  POST /api/login (JSON + header X-Demo-IP)      │  GET /api/state mỗi 0.8s
            ▼                                                     ▼
   ┌──────────────────────── demo_server.py (Render / local, stdlib) ─────────────────────────┐
   │  phục vụ web/ tĩnh  ·  /api/login  /api/verify_otp  /api/me  /api/state                  │
@@ -45,16 +45,16 @@ Toàn bộ tài khoản, mật khẩu, IP đều là dữ liệu giả trong lab
 ## 2. Một lần đăng nhập đi qua những gì
 
 ```text
-POST /api/login { username, password, source?, surface? }
+POST /api/login { username, password, ip?, surface? }
         │
         ▼
 [1] Chuẩn hoá
     · username phải khớp regex; surface = api | web
-    · source = body.source hoặc header X-Demo-Source (nếu bật); không có thì lấy IP kết nối thật
-    · nguồn truyền vào → simulated_source = true → dashboard gắn tag SIM
+    · ip = body.ip hoặc header X-Demo-IP (nếu bật); không có thì lấy IP kết nối thật
+    · ip truyền vào → simulated_source = true → dashboard gắn tag SIM
         │
         ▼   (chỉ khi mode = v2)
-[2] Source throttle
+[2] IP throttle
     · IP này đã có ≥ 5 failure trong 60 giây ảo chưa?
         ├─ có  → ghi event rate_limited, trả 429 { retry_after } — DỪNG, chưa băm PBKDF2
         └─ không → đi tiếp
@@ -63,12 +63,12 @@ POST /api/login { username, password, source?, surface? }
 [3] Kiểm tra mật khẩu bằng PBKDF2-HMAC-SHA256 (12.000 vòng cho nhanh khi demo)
     · username không tồn tại vẫn băm với salt giả để thời gian phản hồi tương đương
         │
-        ├── SAI ─► detector.record_failure(source, account, surface[, password])
+        ├── SAI ─► detector.record_failure(IP, account, surface[, password])
         │            (v2 kèm password để tính HMAC fingerprint; v1 bỏ qua password)
         │          ► _check_campaigns(mode): có thể tạo campaign / thu hồi session
         │          ► ghi event failure  ► trả 401 invalid_credentials
         │
-        └── ĐÚNG ─► (v2) detector.record_success(source, account, surface, password=...)
+        └── ĐÚNG ─► (v2) detector.record_success(IP, account, surface, password=...)
                       → ghi real tag + xét success-burst + có thể flag sprayed_password_used
                    ► _check_campaigns(mode):
                         v2 thu hồi session của account thuộc campaign mạnh
@@ -86,7 +86,7 @@ Mã HTTP trên dashboard:
 | `200` | `authenticated` | Mật khẩu đúng + không bị campaign nào gate → **cấp session** |
 | `202` | `mfa_required` | Mật khẩu đúng nhưng account đang bị gate → **ép MFA**, chưa có session |
 | `401` | `invalid_credentials` | Sai mật khẩu (hoặc sai OTP) |
-| `429` | `rate_limited` | Source bị throttle trước khi kiểm tra mật khẩu (chỉ v2) |
+| `429` | `rate_limited` | IP bị throttle trước khi kiểm tra mật khẩu (chỉ v2) |
 | `400` | `invalid_request` | Username không hợp lệ / JSON lỗi |
 
 Hai API còn lại liên quan tới phiên:
@@ -165,17 +165,17 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 ### 4.5 Success-burst (bắt credential stuffing)
 
 - `_successes` giữ `(thời gian, ip, account, surface)` trong 600 giây ảo; `_first_success[account]` là lần đăng nhập thành công đầu tiên.
-- `fresh` = các account có lần thành công đầu tiên nằm trong 600 giây; `sources` = các IP có success trong 600 giây.
-- `len(fresh) ≥ 5` **và** `sources ≥ 3` → flag mọi account trong `fresh` với `success_burst(N accounts)` (strong, risk 95) → campaign → thu hồi session.
+- `fresh` = các account có lần thành công đầu tiên nằm trong 600 giây; `IPs` = các IP có success trong 600 giây.
+- `len(fresh) ≥ 5` **và** `IPs ≥ 3` → flag mọi account trong `fresh` với `success_burst(N accounts)` (strong, risk 95) → campaign → thu hồi session.
 
-**Demo `stuff --defense v2`:** 4 lần đầu (user02..05, 4 IP khác nhau) chưa đủ ngưỡng → `200` + session. Lần 5 (user06, IP thứ 5) làm `fresh=5`, `sources=5` → burst → flag cả 5 account → campaign risk 95 → 4 session cũ bị thu hồi → `user06` nhận **202**. Attack tool kiểm tra lại 4 token cũ qua `/api/me`: cả 4 đều `401` (`STUFFING CAUGHT`).
+**Demo `stuff --defense v2`:** 4 lần đầu (user02..05, 4 IP khác nhau) chưa đủ ngưỡng → `200` + session. Lần 5 (user06, IP thứ 5) làm `fresh=5`, `IPs=5` → burst → flag cả 5 account → campaign risk 95 → 4 session cũ bị thu hồi → `user06` nhận **202**. Attack tool kiểm tra lại 4 token cũ qua `/api/me`: cả 4 đều `401` (`STUFFING CAUGHT`).
 
-### 4.6 Source-scoped throttle
+### 4.6 IP-scoped throttle
 
-- `_source_failures[ip]` giữ timestamp các failure trong 60 giây ảo; `len ≥ 5` → source bị throttle.
+- `_source_failures[ip]` giữ timestamp các failure trong 60 giây ảo; `len ≥ 5` → IP bị throttle.
 - `retry_after = thời điểm failure cũ nhất + 60 − now`.
 - `DemoLab.login` kiểm tra throttle ở **đầu** flow (chỉ v2, trước PBKDF2): trả `429`; request bị 429 **không** được ghi thành failure.
-- Throttle theo **nguồn**, không khóa account: IP khác vẫn đăng nhập bình thường; account chỉ bị gate qua velocity / fingerprint.
+- Throttle theo **IP**, không khóa account: IP khác vẫn đăng nhập bình thường; account chỉ bị gate qua velocity / fingerprint.
 
 ### 4.7 Vì sao không bị deque flush
 
@@ -189,7 +189,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 - `signals()` gom account đang bị flag:
   - reason `sprayed_password_used` hoặc `success_burst` → campaign **risk 95** (strong);
   - reason `account_velocity(...)` → campaign **risk 75**.
-  - `targets` = các account trong nhóm; `reason` = `"user01=sprayed_password_used; ..."`; `sources`/`surfaces` lấy từ lịch sử account.
+  - `targets` = các account trong nhóm; `reason` = `"user01=sprayed_password_used; ..."`; `IPs`/`surfaces` lấy từ lịch sử account.
 - `DemoLab._matching_campaign` gate nếu username đăng nhập nằm trong `targets`; `signals()["flagged_accounts"]` cấp TTL còn lại cho dashboard (chip `30m 00s`).
 
 ### Bảng nhớ nhanh
@@ -200,20 +200,20 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 | Real-tag binding | Chỉ flag account có real tag = fp | "Ai thật sự sở hữu mật khẩu này?" | `poison` (v2) |
 | Fanout alert | ≥ 3 account fail cùng fp / 24h | "Có ai đang spray một mật khẩu?" | `poison` phase 2, `spray` |
 | Account velocity | `value ≥ 5`, half-life 1h | "Account này bị đoán quá nhiều chưa?" | `brute`, `spray` đổi IP |
-| Success-burst | ≥ 5 account, ≥ 3 nguồn / 10 phút | "Nhiều account cùng đăng nhập đúng bất thường?" | `stuff` |
-| Source throttle | ≥ 5 fail / 60s / IP | "Nguồn này đang thử quá nhanh?" | `brute` (429) |
+| Success-burst | ≥ 5 account, ≥ 3 IP / 10 phút | "Nhiều account cùng đăng nhập đúng bất thường?" | `stuff` |
+| IP throttle | ≥ 5 fail / 60s / IP | "IP này đang thử quá nhanh?" | `brute` (429) |
 | Sticky flag TTL | 1800s | "Nhớ được bao lâu?" | `waitout` (v2) |
 
 ---
 
-## 5. Đồng hồ ảo, nguồn mô phỏng, reset
+## 5. Đồng hồ ảo, IP mô phỏng, reset
 
 **SimClock.** Mọi mốc thời gian của detector (cửa sổ 60s, fp_window 24h, half-life 1h, TTL flag 30m, success window 10m), session (300s) và challenge (90s) đều đọc từ `SimClock`. Chỉ latency in trên console là thời gian thực (`time.perf_counter()`). Vì vậy:
 
 - Nút `+60s` / `+30m` trên dashboard = `POST /api/advance` → tăng clock ảo → session/challenge hết hạn, flag quá TTL tự rụng khi `signals()` chạy.
 - `waitout` v1: `202` → `+61s` → `200` (cửa sổ 60s quên). `waitout` v2: vẫn `202` sau 61s, chỉ hết sau khi flag 30 phút trôi qua (`+1801s`) → `200`.
 
-**Nguồn mô phỏng.** Request thật luôn đến server từ một máy, nên nguồn được truyền qua `source` trong body hoặc header `X-Demo-Source` (regex IP). Server vẫn xử lý chuỗi đó y như IP thật trong mọi thuật toán, chỉ đánh dấu `simulated_source = true` để dashboard gắn tag `SIM`. Không truyền thì lấy IP kết nối thật (`simulated_source = false`).
+**IP mô phỏng.** Request thật luôn đến server từ một máy, nên IP được truyền qua `ip` trong body hoặc header `X-Demo-IP` (regex IP). Server vẫn xử lý chuỗi đó y như IP thật trong mọi thuật toán, chỉ đánh dấu `simulated_source = true` để dashboard gắn tag `SIM`. Không truyền thì lấy IP kết nối thật (`simulated_source = false`).
 
 **Reset / mode.** `Reset lab` xoá clock, events, sessions, challenges, stats, tạo lại 2 detector và trả password về mặc định. Đổi `Legacy v1` ↔ `SprayTag v2` chỉ chọn detector đang dùng, không xoá state của detector kia; `attack_tool.py` tự reset lab trước mỗi act nên demo luôn tái lập được.
 
@@ -224,8 +224,8 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 ## 6. Kể cho nhóm trong ~10 phút
 
 1. **1 phút — Bức tranh:** vẽ 4 khối `attack_tool.py → demo_server.py → demo_lab.py (+ 2 detector) → dashboard`. Câu chốt: "red-team console bắn HTTP thật vào một web service; service ghi state vào RAM; dashboard đọc state realtime; mỗi verdict trên màn hình là kết quả thật của code, không phải kịch bản dựng sẵn."
-2. **2 phút — Một request:** đi qua sơ đồ mục 2. Nhấn mạnh: v2 chặn theo nguồn (429) trước khi băm; sai mật khẩu → 401 nhưng vẫn nuôi detector; đúng mật khẩu mà account nằm trong campaign → 202 (chưa có session); chỉ OTP đúng mới cấp session.
-3. **2 phút — v1:** giải thích điều kiện đồ thị (≥3 IP, cạnh khi chia sẻ ≥2 account, ≥3 target, cửa sổ 60s) rồi chỉ ra 4 đòn thủng: 2 IP, 7-request poisoning, wait-out 61s, stuffing vô hình. Nhấn mạnh: v1 **chỉ** tin vào topology nguồn và **chỉ** thấy failure.
+2. **2 phút — Một request:** đi qua sơ đồ mục 2. Nhấn mạnh: v2 chặn theo IP (429) trước khi băm; sai mật khẩu → 401 nhưng vẫn nuôi detector; đúng mật khẩu mà account nằm trong campaign → 202 (chưa có session); chỉ OTP đúng mới cấp session.
+3. **2 phút — v1:** giải thích điều kiện đồ thị (≥3 IP, cạnh khi chia sẻ ≥2 account, ≥3 target, cửa sổ 60s) rồi chỉ ra 4 đòn thủng: 2 IP, 7-request poisoning, wait-out 61s, stuffing vô hình. Nhấn mạnh: v1 **chỉ** tin vào topology IP và **chỉ** thấy failure.
 4. **3 phút — v2:** đi theo cặp "câu hỏi → cơ chế → đòn bị bắt" (bảng 4.8). Câu chốt: "v2 không hỏi các IP có bắt tay nhau không, mà hỏi mật khẩu này đã thất bại ở đâu và ai thật sự sở hữu nó."
 5. **1 phút — Giới hạn:** first-hit ordering (đúng ngay lần đầu thì chưa có failure → 200, cần lớp success-side anomaly), velocity poisoning (6 lần sai/2 IP vẫn ép được MFA — trade-off availability), memory flush khi vượt 100k fingerprint, HMAC key phải quản lý bằng KMS/HSM khi lên production, 429 theo IP ảnh hưởng NAT dùng chung.
 6. **1 phút — Phân công & chạy thử:** một người cầm terminal chạy `chain --present`, một người chỉ dashboard (verdict → campaign → fingerprint → flagged accounts → event stream), một người chốt từng act. Chạy thử một lần trước giờ G theo checklist trong [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
@@ -241,8 +241,8 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 ### Câu hỏi nhóm hay hỏi
 
 - **Sao trả 202 mà không khóa luôn?** Tránh lockout DoS; `202` là "mời xác thực bước 2", không tiết lộ mật khẩu đúng/sai cho kẻ tấn công.
-- **Sao stuffing vẫn cho 4 phiên 200 trước khi bắt?** Ngưỡng là 5 account / ≥3 nguồn / 10 phút; trước ngưỡng đó chưa có gì bất thường. Bắt xong thì 4 phiên cũ bị thu hồi ngay nên không dùng được.
+- **Sao stuffing vẫn cho 4 phiên 200 trước khi bắt?** Ngưỡng là 5 account / ≥3 IP / 10 phút; trước ngưỡng đó chưa có gì bất thường. Bắt xong thì 4 phiên cũ bị thu hồi ngay nên không dùng được.
 - **Vì sao phase 2 poisoning v2 báo fanout mà nạn nhân vẫn vào được?** Fanout chỉ là cảnh báo rằng một mật khẩu bị thử trên nhiều account; mật khẩu bị thử không phải mật khẩu thật của `user01` nên không flag `user01`.
 - **Nếu kẻ tấn công đoán đúng ngay lần đầu, chưa fail ở đâu?** Không có failure → không arm → `200`. Đây là first-hit ordering, giới hạn còn mở đã ghi trong báo cáo.
-- **Vì sao IP trong demo là `10.x`?** Request thật đi từ một máy; IP nguồn được mô phỏng bằng `X-Demo-Source` (tag `SIM`). Logic detector xử lý source y như IP thật.
+- **Vì sao IP trong demo là `10.x`?** Request thật đi từ một máy; IP được mô phỏng bằng `X-Demo-IP` (tag `SIM`). Logic detector xử lý IP y như IP thật.
 - **Vì sao cần clock ảo?** Để demo TTL 30 phút / cửa sổ 60 giây trong vài giây; detector vẫn tính toán trên clock y như khi chạy thật.

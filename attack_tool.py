@@ -101,9 +101,21 @@ class ApiError(RuntimeError):
 
 
 class Api:
-    def __init__(self, base: str, timeout: float = 10.0) -> None:
+    def __init__(self, base: str, timeout: float = 10.0,
+                 proxies: list[str] | None = None) -> None:
         self.base = base.rstrip("/")
         self.timeout = timeout
+        self.proxies = proxies or []
+        self._proxy_index = 0
+
+    def _open(self):
+        if not self.proxies:
+            return urllib.request.urlopen
+        proxy = self.proxies[self._proxy_index % len(self.proxies)]
+        self._proxy_index += 1
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+        ).open
 
     def _request(self, method: str, path: str, body: dict | None = None,
                  headers: dict | None = None) -> tuple[int, dict]:
@@ -121,7 +133,7 @@ class Api:
             self.base + path, data=data, method=method, headers=hdrs
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with self._open()(request, timeout=self.timeout) as response:
                 raw = response.read()
                 return response.status, json.loads(raw.decode("utf-8") or "{}")
         except urllib.error.HTTPError as exc:
@@ -144,11 +156,16 @@ class Api:
 
     def login(self, username: str, password: str, source: str,
               surface: str = "api") -> tuple[int, dict]:
+        body = {"username": username, "password": password, "surface": surface}
+        headers = {}
+        if not self.proxies:
+            body["ip"] = source
+            headers["X-Demo-IP"] = source
         return self._request(
             "POST",
             "/api/login",
-            {"username": username, "password": password, "source": source, "surface": surface},
-            {"X-Demo-Source": source},
+            body,
+            headers,
         )
 
     def me(self, token: str) -> tuple[int, dict]:
@@ -564,6 +581,31 @@ def parse_users(raw: str) -> list[str]:
     return users or list(DEFAULT_USERS)
 
 
+def load_proxies(path: str | None) -> list[str]:
+    if not path:
+        return []
+    proxies = []
+    with open(path, encoding="utf-8") as handle:
+        for line_number, raw in enumerate(handle, 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(":", 3)
+            if (len(parts) != 4 or not parts[0] or not parts[1].isdigit()
+                    or not parts[2] or not parts[3]):
+                raise ValueError(
+                    f"invalid proxy format at {path}:{line_number}; "
+                    "expected host:port:user:password"
+                )
+            host, port, username, password = parts
+            user = urllib.parse.quote(username, safe="")
+            secret = urllib.parse.quote(password, safe="")
+            proxies.append(f"http://{user}:{secret}@{host}:{port}")
+    if not proxies:
+        raise ValueError(f"proxy file is empty: {path}")
+    return proxies
+
+
 def normalize_target(target: str) -> str:
     target = target.strip().rstrip("/")
     if "://" not in target:
@@ -613,6 +655,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="seconds between HTTP attempts (default: 0.15)")
     parser.add_argument("--timeout", type=float, default=10.0,
                         help="HTTP timeout in seconds (default: 10)")
+    parser.add_argument("--proxy-file", default=None,
+                        help="proxy list host:port:user:password; rotate one proxy per request")
     parser.add_argument("--present", action="store_true",
                         help="pause between acts and wait for Enter")
     parser.add_argument("--allow-remote", action="store_true",
@@ -635,8 +679,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.target_user not in args.users:
         args.users.append(args.target_user)
 
+    try:
+        args.proxies = load_proxies(args.proxy_file)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
     banner(args.target, args.defense if args.mode != "chain" else "v1 → v2", args.mode)
-    api = Api(args.target, timeout=args.timeout)
+    api = Api(args.target, timeout=args.timeout, proxies=args.proxies)
     try:
         state = api.state()
     except ApiError as exc:

@@ -127,7 +127,7 @@
             <thead>
               <tr>
                 <th>sim time</th>
-                <th>source</th>
+                <th>IP</th>
                 <th>account</th>
                 <th>surface</th>
                 <th>result</th>
@@ -146,7 +146,7 @@
           <span><i class="legend-dot lg-limit"></i>429 throttled</span>
           <span><i class="legend-dot lg-campaign"></i>campaign</span>
           <span><i class="legend-dot lg-ok"></i>200 session</span>
-          <span class="legend-note">SIM = nguồn mô phỏng (X-Demo-Source)</span>
+          <span class="legend-note">SIM = IP mô phỏng (X-Demo-IP)</span>
         </div>
       </article>
 
@@ -192,11 +192,11 @@
           <header class="panel-head">
             <div>
               <h2>Throttle &amp; flagged accounts</h2>
-              <p>Source-scoped 429 plus sticky identity flags.</p>
+              <p>IP-based 429 plus sticky identity flags.</p>
             </div>
           </header>
           <div class="subblock">
-            <span class="subblock-label">throttled sources</span>
+            <span class="subblock-label">throttled IPs</span>
             <div class="chips" id="throttle"><span class="muted">none</span></div>
           </div>
           <div class="subblock">

@@ -1,0 +1,281 @@
+{
+  "total": 55,
+  "passed": 55,
+  "checks": [
+    {
+      "name": "healthz",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "api healthz",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "index static",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "javascript static",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "css static",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "spa fallback",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "path traversal",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "config",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "initial state",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "reset v1",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "switch v2",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "set label",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "advance positive",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "prepare spray",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "restore passwords",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "invalid username",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "invalid credentials",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "valid login",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "valid session",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "invalid session",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "seed fingerprint",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "mfa required",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "wrong otp",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "correct otp",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "mfa session",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "missing challenge",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "reset before throttle",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "throttle failure 1",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "throttle failure 2",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "throttle failure 3",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "throttle failure 4",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "throttle failure 5",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "IP throttle 429",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "cors options",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "unknown api",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "malformed json",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "unknown scenario",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "bad mode",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "bad seconds",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "missing login fields",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "head static",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "encoded traversal",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "query state",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "prepare stuffing",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "stuffing login",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "reset expiry",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "switch v1",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "v1 login",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "reset v2 final",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "label truncation",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "negative advance",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "advance clamp",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "config otp hint",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "state signals",
+      "passed": true,
+      "observed": "True"
+    },
+    {
+      "name": "cors header",
+      "passed": true,
+      "observed": "True"
+    }
+  ]
+}

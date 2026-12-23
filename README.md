@@ -6,7 +6,7 @@ Demo live cho đồ án môn bảo mật: một **hệ thống phòng thủ gi�
 
 - **Legacy v1** = `detector.py` copy nguyên trạng từ [Techssss/distributed-spray-ips](https://github.com/Techssss/distributed-spray-ips) (không sửa một dòng).
 - **SprayTag v2** = `detector_v2.py` — hướng phòng thủ mới lấy *credential + identity* làm trung tâm, chặn đúng những đòn bypass v1.
-- Toàn bộ tài khoản, mật khẩu, IP nguồn đều là **giả**. Không dùng cho hệ thống thật.
+- Toàn bộ tài khoản, mật khẩu và IP đều là **giả**. Không dùng cho hệ thống thật.
 
 | Legacy v1 — bị bypass | SprayTag v2 — chặn & thu hồi phiên |
 | --- | --- |
@@ -115,10 +115,12 @@ Flags hữu ích:
 | `--allow-remote` | tắt | Cho phép target không phải localhost/`*.onrender.com` (demo LAN, tự chịu trách nhiệm) |
 | `--no-color` | tắt | Tắt màu ANSI (khi copy log / terminal không hỗ trợ) |
 | `--timeout` | `10` | Timeout HTTP (giây) |
+| `--proxy-file` | tắt | File `host:port:user:password`; xoay một proxy cho mỗi request và để server nhận IP socket thật của proxy |
 
 - `--target` có thể viết tắt không cần scheme: `spraytag-demo.onrender.com` → tự thêm `https://`.
 - Mặc định tool **từ chối** target lạ (chỉ localhost, `127.0.0.1`, `::1`, `0.0.0.0` và `*.onrender.com`) để tránh gõ nhầm sang hệ thống thật.
 - Đổi defense bằng `--defense` sẽ tự reset lab; trong `chain` mỗi act cũng tự reset.
+- Khi dùng `--proxy-file`, attack tool không gửi `ip` hoặc `X-Demo-IP`; dashboard ghi IP mà server nhìn thấy từ proxy. Proxy bên ngoài không truy cập được server local `127.0.0.1`.
 
 ## Dashboard
 
@@ -128,10 +130,10 @@ Mở `http://127.0.0.1:8000` (local) hoặc URL Render. Dashboard tự poll `/ap
 - **Last credential verdict:** kết quả lần đăng nhập gần nhất — đỏ `BYPASSED` (v1 để lọt), xanh `BLOCKED — MFA REQUIRED` (v2 ép step-up), xanh dương `MFA PASSED` (OTP đúng).
 - **Active scenario:** tên kịch bản + mô tả defense đang bật + đồng hồ ảo.
 - **Metrics:** Attempts, Failures, MFA gates, Successes, Throttled (429 trước khi băm), Campaigns, Armed fingerprints, Active sessions.
-- **Live event stream:** từng request (giờ ảo, source, account, surface, result, HTTP status, latency); tag `SIM` = nguồn mô phỏng qua `X-Demo-Source`/body `source`.
-- **Detector campaigns:** campaign đang active (risk, targets, lý do, số source/cặp/surface).
+- **Live event stream:** từng request (giờ ảo, IP, account, surface, result, HTTP status, latency); tag `SIM` = IP mô phỏng qua `X-Demo-IP`/body `ip`.
+- **Detector campaigns:** campaign đang active (risk, targets, lý do, số IP/cặp/surface).
 - **Credential fingerprint intel:** armed / fanout / tracked fingerprint (v2); v1 hiển thị 0 và ghi rõ không có lớp credential.
-- **Throttle & flagged accounts:** source đang bị 429, account bị flag (kèm TTL), account velocity risk.
+- **Throttle & flagged accounts:** IP đang bị 429, account bị flag (kèm TTL), account velocity risk.
 - **Fake accounts:** 7 account, session đang sống, risk, flagged, đánh dấu `TARGET` cho `user01`.
 - **Presenter playbook:** 3 act chính + lệnh copy nhanh.
 
@@ -166,7 +168,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 | `GET` | `/` | — | Dashboard (`web/index.html`) |
 | `GET` | `/api/state` | — | Snapshot đầy đủ: mode, clock, label, last_verdict, users, stats, events, campaigns, signals, config |
 | `GET` | `/api/config` | — | target, users, mode, OTP hint |
-| `POST` | `/api/login` | `{"username","password","source"?,"surface"?}`; `source` có thể truyền qua header `X-Demo-Source` | `200` session_token · `202` mfa_required + challenge_id + expires_in · `401` invalid_credentials · `429` rate_limited + retry_after · `400` invalid_request |
+| `POST` | `/api/login` | `{"username","password","ip"?,"surface"?}`; `ip` có thể truyền qua header `X-Demo-IP` | `200` session_token · `202` mfa_required + challenge_id + expires_in · `401` invalid_credentials · `429` rate_limited + retry_after · `400` invalid_request |
 | `POST` | `/api/verify_otp` | `{"challenge_id","code"}` | `200` session_token · `401` invalid_otp + remaining_attempts · `404` challenge_not_found / `401` challenge_expired |
 | `GET` | `/api/me` | Header `Authorization: Bearer <token>` | `200` account + expires_in · `401` invalid_session |
 | `POST` | `/api/mode` | `{"mode":"v1"\|"v2"}` | `200` state mới |
@@ -176,15 +178,15 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 | `POST` | `/api/label` | `{"label": "<tối đa 120 ký tự>"}` | `200` state mới |
 
 - `surface`: `"api"` (mặc định) hoặc `"web"`.
-- `source` hợp lệ: chuỗi IP kiểu IPv4/IPv6 (regex `[0-9a-fA-F:.]{3,45}`); không truyền thì lấy IP kết nối thật và `simulated_source=false`.
-- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr), `DEMO_ALLOW_SOURCE_HEADER=0` (tắt header `X-Demo-Source`, chỉ nhận `source` trong body).
+- `ip` hợp lệ: chuỗi IP kiểu IPv4/IPv6 (regex `[0-9a-fA-F:.]{3,45}`); không truyền thì lấy IP kết nối thật và `simulated_source=false`.
+- Biến môi trường: `PORT` (Render tự cấp), `HOST` (mặc định `0.0.0.0`), `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE=1` (log request ra stderr), `DEMO_ALLOW_SOURCE_HEADER=0` (tắt header `X-Demo-IP`, chỉ nhận `ip` trong body).
 
 ## Vì sao v1 bị bypass và v2 chặn thế nào (tóm tắt để thuyết trình)
 
 | Khía cạnh | Legacy v1 (`detector.py` gốc) | SprayTag v2 (`detector_v2.py`) |
 | --- | --- | --- |
-| Đơn vị phát hiện | Đồ thị IP–account, cửa sổ 60s | Fingerprint mật khẩu `HMAC_K(password)` + identity (account/source) |
-| Điều kiện tạo campaign | Component ≥ 3 IP; cạnh khi 2 IP chia sẻ ≥ 2 account; tổng ≥ 5 failure | Armed fingerprint (1 failure là đủ) được dùng để đăng nhập thành công; fanout ≥ 3 account/24h; success-burst ≥ 5 account từ ≥ 3 nguồn/10 phút |
+| Đơn vị phát hiện | Đồ thị IP–account, cửa sổ 60s | Fingerprint mật khẩu `HMAC_K(password)` + identity (account/IP) |
+| Điều kiện tạo campaign | Component ≥ 3 IP; cạnh khi 2 IP chia sẻ ≥ 2 account; tổng ≥ 5 failure | Armed fingerprint (1 failure là đủ) được dùng để đăng nhập thành công; fanout ≥ 3 account/24h; success-burst ≥ 5 account từ ≥ 3 IP/10 phút |
 | Spray 2 IP | Lọt — không đủ 3 IP, cặp IP không chia sẻ account | Chặn — fingerprint của mật khẩu bị spray đã "arm" → `202` |
 | Slow / xoay IP / 1 IP mỗi lượt | Lọt — không tạo cạnh, cửa sổ 60s quên nhanh | Bắt qua armed/fanout fingerprint + account velocity giảm theo half-life |
 | Wait-out | Chỉ cần chờ 61s | Flag dính theo TTL 30 phút |
@@ -207,7 +209,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 ## Giới hạn của bản demo
 
 - In-memory, 1 process: state mất khi restart (đặc biệt trên Render free). Không dùng DB, không cần Redis.
-- IP nguồn là **mô phỏng** qua `X-Demo-Source`/`source` vì mọi request thật đến từ một máy; detector vẫn xử lý source như IP thật.
+- IP là **mô phỏng** qua `X-Demo-IP`/`ip` vì mọi request thật đến từ một máy; detector vẫn xử lý IP như IP thật.
 - Server không có xác thực cho API điều khiển (`/api/reset`, `/api/mode`, ...) — đây là lab giả, đừng gắn dữ liệu thật hay mật khẩu thật vào.
 - `detector.py` và `detector_v2.py` được copy nguyên văn; mọi thay đổi của demo nằm ở `demo_lab.py`, `demo_server.py`, `web/`, `attack_tool.py`.
 - Repo gốc `Techssss/distributed-spray-ips` không bị sửa; bản clone đối chiếu nằm ở `../distributed-spray-research/reference-ips/`.

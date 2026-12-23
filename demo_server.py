@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "Content-Type, Authorization, X-Demo-Source",
+            "Content-Type, Authorization, X-Demo-IP, X-Demo-Source",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -107,10 +107,12 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object")
         return data
 
-    def _source(self, body: dict) -> tuple[str, bool]:
-        candidate = body.get("source")
+    def _client_ip(self, body: dict) -> tuple[str, bool]:
+        # `source` remains an input alias for old clients. New clients should
+        # use the explicit `ip` field and X-Demo-IP header.
+        candidate = body.get("ip") or body.get("source")
         if not candidate and ALLOW_SOURCE_HEADER:
-            candidate = self.headers.get("X-Demo-Source")
+            candidate = self.headers.get("X-Demo-IP") or self.headers.get("X-Demo-Source")
         candidate = str(candidate).strip() if candidate else ""
         if candidate and SOURCE_RE.match(candidate):
             return candidate, True
@@ -167,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
         lab: DemoLab = self.server.lab
         try:
             if path == "/api/login":
-                source, simulated = self._source(body)
+                source, simulated = self._client_ip(body)
                 status, payload = lab.login(
                     source,
                     str(body.get("surface", "api")),

@@ -116,7 +116,7 @@
       const result = RESULT_LABEL[event.result] || String(event.result || "").toUpperCase();
       const status = Number(event.status) || 0;
       const sim = event.simulated_source && event.source && event.source !== "-"
-        ? '<span class="tag tag-sim" title="simulated source header">SIM</span>' : "";
+        ? '<span class="tag tag-sim" title="simulated IP header">SIM</span>' : "";
       const source = event.source || "-";
       const account = event.account || "-";
       const detail = event.detail ? ` title="${esc(event.detail)}"` : "";
@@ -201,8 +201,8 @@
     });
     $("modeBadge").textContent = next.mode_label || MODE_LABEL[mode] || mode;
     $("modeDesc").textContent = mode === "v1"
-      ? "Legacy graph: needs ≥3 source IPs, edges only when two IPs share ≥2 accounts, 60 s window. Thresholds are advisory; sessions are never revoked."
-      : "SprayTag: keyed HMAC password fingerprints, real-tag binding, retroactive session revocation, decayed identity velocity, success-burst and per-source 429 throttle.";
+      ? "Legacy graph: needs ≥3 IPs, edges only when two IPs share ≥2 accounts, 60 s window. Thresholds are advisory; sessions are never revoked."
+      : "SprayTag: keyed HMAC password fingerprints, real-tag binding, retroactive session revocation, decayed identity velocity, success-burst and per-IP 429 throttle.";
     $("scenarioLabel").textContent = next.label || "Ready";
     $("clock").textContent = fmtClock(next.clock);
 
