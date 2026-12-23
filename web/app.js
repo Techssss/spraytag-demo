@@ -4,14 +4,14 @@
 
   const $ = (id) => document.getElementById(id);
   const RESULT_LABEL = {
-    failure: "FAIL",
+    failure: "WRONG PASSWORD",
     success: "SUCCESS",
     mfa_required: "MFA GATE",
     rate_limited: "THROTTLED",
     campaign: "CAMPAIGN",
     session_revoked: "REVOKED",
     mfa_passed: "MFA PASS",
-    mfa_failed: "MFA FAIL",
+    mfa_failed: "WRONG OTP",
   };
   const MODE_LABEL = { v1: "Legacy graph v1", v2: "SprayTag v2" };
 
