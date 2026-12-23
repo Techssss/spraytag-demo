@@ -143,7 +143,7 @@ Benchmark ◄──(kết quả đo, hồi quy)── Backend / Infrastructure �
     - `POST /api/login`, `/api/verify_otp`, `/api/reset`, `/api/mode`, `/api/advance`, `/api/label`, `/api/prepare`.
   - Static `web/` với MIME chuẩn, SPA fallback về `index.html`, chặn path traversal; CORS + `OPTIONS 204`; `HEAD`.
   - Giới hạn body 16 KB (trả 400 và đóng kết nối nếu vượt), xử lý lỗi JSON; nuốt traceback `ConnectionResetError` / `BrokenPipeError` để log Render gọn.
-  - Biến môi trường: `PORT`, `HOST`, `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE`, `DEMO_ALLOW_SOURCE_HEADER`.
+  - Biến môi trường: `PORT`, `HOST`, `DEMO_MODE` (`v1`/`v2`, mặc định `v2`), `DEMO_VERBOSE`.
   - IP: lấy trực tiếp từ kết nối server; attack tool không truyền IP giả lập.
 - **Đóng gói & deploy Render**
   - `render.yaml`: Blueprint free plan, region Singapore, Python, build `pip install -r requirements.txt`, start `python demo_server.py`, health check `/healthz`.
