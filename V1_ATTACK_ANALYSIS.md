@@ -5,7 +5,8 @@ Tài liệu này mô tả riêng phần traffic tấn công được tạo cho L
 
 Attack tool hiện không gửi IP trong body hoặc header. Các IP minh họa trong các
 bảng dưới đây mô tả các kết nối cần có trong kịch bản. Khi chạy thật, dùng
-`--proxy-file` trên URL public để mỗi request đi qua IP proxy thật.
+`proxy.txt` được attack tool tự đọc khi chạy trên URL public để mỗi request đi
+qua IP proxy thật. Kịch bản brute force cố định proxy đầu tiên để giữ một IP.
 
 ## Cách chạy chung
 
