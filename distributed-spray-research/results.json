@@ -234,9 +234,9 @@
   },
   "complexity_bomb_ms": {
     "samples": 30,
-    "median": 1.001,
-    "p95": 2.472,
-    "min": 0.747,
-    "max": 2.997
+    "median": 0.929,
+    "p95": 1.68,
+    "min": 0.815,
+    "max": 1.973
   }
 }

@@ -17,7 +17,8 @@ Demo live cho đồ án môn bảo mật: một **hệ thống phòng thủ gi�
 | Thành phần | Vai trò |
 | --- | --- |
 | `demo_server.py` | Web service stdlib (không cần cài package), bind `0.0.0.0:$PORT`, phục vụ dashboard + API |
-| `demo_lab.py` | Lab in-memory: 7 tài khoản giả, PBKDF2, session, MFA OTP, đồng hồ mô phỏng, event feed, logic trả lời của v1/v2 |
+| `demo_lab.py` | Lab: 7 tài khoản giả, PBKDF2, session, MFA OTP, đồng hồ mô phỏng, event feed, logic trả lời của v1/v2 |
+| `user_store.py` | SQLite identity store với profile giả lập, password digest, trạng thái và metadata user |
 | `detector.py`, `detector_v2.py` | Bản sao nguyên văn 2 detector từ nghiên cứu (`../distributed-spray-research/`) |
 | `attack_tool.py` | Red-team console: banner, màu, tiến trình từng request, verdict, telemetry, 5 act trong `chain` |
 | `web/` | Dashboard realtime (HTML/CSS/JS thuần, không CDN, không phụ thuộc ngoài) |
@@ -208,7 +209,7 @@ Base URL: `http://127.0.0.1:8000` hoặc URL Render. Mọi response đều là J
 
 ## Giới hạn của bản demo
 
-- In-memory, 1 process: state mất khi restart (đặc biệt trên Render free). Không dùng DB, không cần Redis.
+- Identity profile và password digest nằm trong SQLite `spraytag.db`; session, event và detector state vẫn nằm trong RAM. Render free có thể reset cả hai khi restart hoặc redeploy.
 - IP trong event là IP client được reverse proxy tin cậy chuyển tiếp. Nếu không có header hợp lệ, server dùng IP socket.
 - Server không có xác thực cho API điều khiển (`/api/reset`, `/api/mode`, ...) — đây là lab giả, đừng gắn dữ liệu thật hay mật khẩu thật vào.
 - `detector.py` và `detector_v2.py` được copy nguyên văn; mọi thay đổi của demo nằm ở `demo_lab.py`, `demo_server.py`, `web/`, `attack_tool.py`.

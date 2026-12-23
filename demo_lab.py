@@ -25,6 +25,7 @@ from typing import Any
 
 from detector import SprayDetector
 from detector_v2 import SprayDetectorV2
+from user_store import UserStore
 
 TARGET = "user01"
 KNOWN_PASSWORD = "Summer2026!"          # the "leaked" candidate used in demos
@@ -85,6 +86,7 @@ class DemoLab:
     def __init__(self, mode: str = "v2") -> None:
         self.lock = threading.RLock()
         self.clock = SimClock()
+        self.user_store = UserStore()
         self._dummy_salt = secrets.token_bytes(16)
         self._dummy_digest = hashlib.pbkdf2_hmac(
             "sha256", b"not-a-real-password", self._dummy_salt, 12_000
@@ -112,9 +114,12 @@ class DemoLab:
         self.started_wall = time.time()
 
     def _set_password_unlocked(self, username: str, password: str) -> None:
-        salt = secrets.token_bytes(16)
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 12_000)
-        self.users[username] = {"salt": salt, "digest": digest}
+        self.user_store.ensure_user(username, password)
+        self.user_store.set_password(username, password)
+        credentials = self.user_store.credentials(username)
+        if credentials is not None:
+            salt, digest = credentials
+            self.users[username] = {"salt": salt, "digest": digest}
 
     def _verify(self, username: str, password: str) -> bool:
         user = self.users.get(username)
@@ -501,10 +506,18 @@ class DemoLab:
         flagged = signals.get("flagged_accounts", {})
         risk = signals.get("account_risk", {})
         users = []
+        profiles = self.user_store.profiles()
         for name in DEMO_USERS:
+            profile = profiles.get(name, {})
             users.append(
                 {
                     "name": name,
+                    "display_name": profile.get("display_name", name),
+                    "email": profile.get("email", ""),
+                    "department": profile.get("department", ""),
+                    "role": profile.get("role", ""),
+                    "status": profile.get("status", "active"),
+                    "mfa_enabled": bool(profile.get("mfa_enabled", 0)),
                     "sessions": sessions_by_account.get(name, 0),
                     "flagged": name in flagged,
                     "flag_ttl": flagged.get(name, 0),
