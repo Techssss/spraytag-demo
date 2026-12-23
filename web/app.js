@@ -183,7 +183,8 @@
       if (user.target) classes.push("target");
       if (user.flagged) classes.push("flagged");
       return `<div class="${classes.join(" ")}">
-        <div class="user-name"><span>${esc(user.name)}</span>${user.target ? '<span class="user-target">TARGET</span>' : ""}</div>
+        <div class="user-name"><span>${esc(user.display_name || user.name)}</span>${user.target ? '<span class="user-target">TARGET</span>' : ""}</div>
+        <div class="user-username">${esc(user.name)}</div>
         <div class="user-meta"><span>${esc(user.department || "")}</span><span>sessions ${esc(user.sessions)}</span><span>risk ${Number(user.risk || 0).toFixed(2)}</span></div>
         <div class="user-role">${esc(user.role || "")} · ${esc(user.email || "")}</div>
         ${user.flagged ? `<div class="user-flag">flagged · ${fmtTtl(user.flag_ttl)}</div>` : ""}

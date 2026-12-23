@@ -597,6 +597,7 @@ code, .mono { font-family: var(--mono); }
 .user-card.flagged { border-color: rgba(255, 179, 71, 0.4); background: var(--amber-soft); }
 
 .user-name { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--text); font-family: var(--mono); font-size: 11px; }
+.user-username { margin-top: 3px; color: var(--muted); font-family: var(--mono); font-size: 8px; }
 .user-target { color: var(--cyan); font-size: 7.5px; letter-spacing: 0.08em; }
 .user-meta { margin-top: 5px; display: flex; justify-content: space-between; color: var(--faint); font-family: var(--mono); font-size: 8.5px; }
 .user-flag { margin-top: 5px; color: var(--amber); font-family: var(--mono); font-size: 8px; }
