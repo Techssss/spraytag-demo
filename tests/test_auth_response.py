@@ -1,7 +1,9 @@
 import json
+import sqlite3
 import threading
 import unittest
 from http.client import HTTPConnection
+from pathlib import Path
 from unittest.mock import patch
 
 from demo_lab import (
@@ -9,15 +11,18 @@ from demo_lab import (
     CHALLENGE_TTL,
     DEMO_OTP,
     DEMO_PASSWORDS,
+    DEMO_USERS,
     SESSION_TTL,
+    TARGET,
     DemoLab,
 )
 from demo_server import DemoHTTPServer, Handler
 from detector import Campaign
+from user_store import UserStore
 
 
-ACCOUNT = "user01"
-OTHER_ACCOUNT = "user02"
+ACCOUNT = TARGET
+OTHER_ACCOUNT = next(account for account in DEMO_USERS if account != ACCOUNT)
 CAMPAIGN = Campaign(
     sources=(),
     targets=(ACCOUNT,),
@@ -30,7 +35,12 @@ CAMPAIGN = Campaign(
 
 class AuthResponseTests(unittest.TestCase):
     def setUp(self):
-        self.lab = DemoLab(mode="v2")
+        database = sqlite3.connect(":memory:", check_same_thread=False)
+        database.row_factory = sqlite3.Row
+        self.addCleanup(database.close)
+        self.enterContext(patch.object(UserStore, "_connect", return_value=database))
+        with patch("demo_lab.UserStore", return_value=UserStore(Path(":memory:"))):
+            self.lab = DemoLab(mode="v2")
         server = DemoHTTPServer(("127.0.0.1", 0), Handler, self.lab)
         self.addCleanup(server.server_close)
         worker = threading.Thread(

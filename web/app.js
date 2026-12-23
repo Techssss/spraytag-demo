@@ -4,14 +4,14 @@
 
   const $ = (id) => document.getElementById(id);
   const RESULT_LABEL = {
-    failure: "FAIL",
+    failure: "WRONG PASSWORD",
     success: "SUCCESS",
     mfa_required: "MFA GATE",
     rate_limited: "THROTTLED",
     campaign: "CAMPAIGN",
     session_revoked: "REVOKED",
     mfa_passed: "MFA PASS",
-    mfa_failed: "MFA FAIL",
+    mfa_failed: "WRONG OTP",
   };
   const MODE_LABEL = { v1: "Legacy graph v1", v2: "SprayTag v2" };
 
@@ -115,14 +115,12 @@
     $("feed").innerHTML = rows.map((event) => {
       const result = RESULT_LABEL[event.result] || String(event.result || "").toUpperCase();
       const status = Number(event.status) || 0;
-      const sim = event.simulated_source && event.source && event.source !== "-"
-        ? '<span class="tag tag-sim" title="simulated source header">SIM</span>' : "";
       const source = event.source || "-";
       const account = event.account || "-";
       const detail = event.detail ? ` title="${esc(event.detail)}"` : "";
       return `<tr${detail}>
         <td class="mono">${fmtClock(event.at)}</td>
-        <td class="src" title="${esc(source)}">${esc(source.length > 24 ? source.slice(0, 24) + "…" : source)}${sim}</td>
+        <td class="src" title="${esc(source)}">${esc(source.length > 24 ? source.slice(0, 24) + "…" : source)}</td>
         <td class="acct" title="${esc(account)}">${esc(account.length > 22 ? account.slice(0, 22) + "…" : account)}</td>
         <td>${esc(event.surface || "-")}</td>
         <td><span class="result result-${esc(event.result)}">${esc(result)}</span></td>
@@ -185,8 +183,9 @@
       if (user.target) classes.push("target");
       if (user.flagged) classes.push("flagged");
       return `<div class="${classes.join(" ")}">
-        <div class="user-name"><span>${esc(user.name)}</span>${user.target ? '<span class="user-target">TARGET</span>' : ""}</div>
-        <div class="user-meta"><span>sessions ${esc(user.sessions)}</span><span>risk ${Number(user.risk || 0).toFixed(2)}</span></div>
+        <div class="user-name"><span>${esc(user.display_name || user.name)}</span>${user.target ? '<span class="user-target">TARGET</span>' : ""}</div>
+        <div class="user-username">${esc(user.name)}</div>
+        <div class="user-meta"><span>${esc(user.department || "")}</span><span>sessions ${esc(user.sessions)}</span><span>risk ${Number(user.risk || 0).toFixed(2)}</span></div>
         ${user.flagged ? `<div class="user-flag">flagged · ${fmtTtl(user.flag_ttl)}</div>` : ""}
       </div>`;
     }).join("");
@@ -201,8 +200,8 @@
     });
     $("modeBadge").textContent = next.mode_label || MODE_LABEL[mode] || mode;
     $("modeDesc").textContent = mode === "v1"
-      ? "Legacy graph: needs ≥3 source IPs, edges only when two IPs share ≥2 accounts, 60 s window. Thresholds are advisory; sessions are never revoked."
-      : "SprayTag: keyed HMAC password fingerprints, real-tag binding, retroactive session revocation, decayed identity velocity, success-burst and per-source 429 throttle.";
+      ? "Legacy graph: needs ≥3 IPs, edges only when two IPs share ≥2 accounts, 60 s window. Thresholds are advisory; sessions are never revoked."
+      : "SprayTag: keyed HMAC password fingerprints, real-tag binding, retroactive session revocation, decayed identity velocity, success-burst and per-IP 429 throttle.";
     $("scenarioLabel").textContent = next.label || "Ready";
     $("clock").textContent = fmtClock(next.clock);
 

@@ -25,8 +25,9 @@ from typing import Any
 
 from detector import SprayDetector
 from detector_v2 import SprayDetectorV2
+from user_store import UserStore
 
-TARGET = "user01"
+TARGET = "xuanphong01"
 KNOWN_PASSWORD = "Summer2026!"          # the "leaked" candidate used in demos
 STUFF_PASSWORD = "Leaked#2026"          # shared password for the stuffing act
 DEMO_OTP = "246810"                     # fixed OTP for the legitimate-user path
@@ -34,19 +35,18 @@ SESSION_TTL = 300.0
 CHALLENGE_TTL = 90.0
 CHALLENGE_ATTEMPTS = 3
 
-DEMO_USERS = ("user01", "user02", "user03", "user04", "user05", "user06", "user07")
+DEMO_USERS = ("xuanphong01", "minhquan02", "hoangnam03", "thuyduong04", "quocbao05", "ngocanh06", "vietlong07")
 DEMO_PASSWORDS = {
-    "user01": KNOWN_PASSWORD,
-    "user02": "Welcome2026!",
-    "user03": "Password123!",
-    "user04": "Company@2026",
-    "user05": "Dragon#2026",
-    "user06": "Sunshine2026!",
-    "user07": "Qwerty2026!",
+    "xuanphong01": KNOWN_PASSWORD,
+    "minhquan02": "Welcome2026!",
+    "hoangnam03": "Password123!",
+    "thuyduong04": "Company@2026",
+    "quocbao05": "Dragon#2026",
+    "ngocanh06": "Sunshine2026!",
+    "vietlong07": "Qwerty2026!",
 }
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
-SOURCE_RE = re.compile(r"^[0-9a-fA-F:.]{3,45}$")
 
 
 class SimClock:
@@ -77,7 +77,6 @@ class Event:
     result: str
     status: int
     latency_ms: float
-    simulated_source: bool
     detail: str = ""
 
 
@@ -87,6 +86,7 @@ class DemoLab:
     def __init__(self, mode: str = "v2") -> None:
         self.lock = threading.RLock()
         self.clock = SimClock()
+        self.user_store = UserStore()
         self._dummy_salt = secrets.token_bytes(16)
         self._dummy_digest = hashlib.pbkdf2_hmac(
             "sha256", b"not-a-real-password", self._dummy_salt, 12_000
@@ -114,9 +114,12 @@ class DemoLab:
         self.started_wall = time.time()
 
     def _set_password_unlocked(self, username: str, password: str) -> None:
-        salt = secrets.token_bytes(16)
-        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 12_000)
-        self.users[username] = {"salt": salt, "digest": digest}
+        self.user_store.ensure_user(username, password)
+        self.user_store.set_password(username, password)
+        credentials = self.user_store.credentials(username)
+        if credentials is not None:
+            salt, digest = credentials
+            self.users[username] = {"salt": salt, "digest": digest}
 
     def _verify(self, username: str, password: str) -> bool:
         user = self.users.get(username)
@@ -139,7 +142,6 @@ class DemoLab:
         result: str,
         status: int,
         latency_ms: float,
-        simulated_source: bool,
         detail: str = "",
         mode: str | None = None,
     ) -> Event:
@@ -154,7 +156,6 @@ class DemoLab:
             result=result,
             status=status,
             latency_ms=round(latency_ms, 1),
-            simulated_source=simulated_source,
             detail=detail,
         )
         self.events.append(event)
@@ -196,7 +197,6 @@ class DemoLab:
                 result="session_revoked",
                 status=0,
                 latency_ms=0.0,
-                simulated_source=False,
                 detail=f"revoked {len(doomed)} session(s): {reason}"[:300],
             )
         return len(doomed)
@@ -228,7 +228,6 @@ class DemoLab:
                 result="campaign",
                 status=0,
                 latency_ms=0.0,
-                simulated_source=True,
                 detail=f"risk {campaign.risk_score}: {campaign.reason}"[:400],
                 mode=mode,
             )
@@ -250,8 +249,6 @@ class DemoLab:
         surface: str,
         username: str,
         password: str,
-        *,
-        simulated_source: bool = False,
     ) -> tuple[int, dict[str, Any]]:
         with self.lock:
             started = time.perf_counter()
@@ -272,8 +269,7 @@ class DemoLab:
                     result="rate_limited",
                     status=429,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail=f"retry_after={retry}s",
+                            detail=f"retry_after={retry}s",
                 )
                 return 429, {
                     "status": "rate_limited",
@@ -297,8 +293,7 @@ class DemoLab:
                     result="failure",
                     status=401,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail="invalid_credentials",
+                            detail="invalid_credentials",
                 )
                 return 401, {"status": "invalid_credentials", "mode": mode}
 
@@ -325,8 +320,7 @@ class DemoLab:
                     result="mfa_required",
                     status=202,
                     latency_ms=(time.perf_counter() - started) * 1000,
-                    simulated_source=simulated_source,
-                    detail=f"challenge issued: {campaign.reason[:180]}",
+                            detail=f"challenge issued: {campaign.reason[:180]}",
                 )
                 self.last_verdict = {
                     "verdict": "PROTECTED",
@@ -352,8 +346,7 @@ class DemoLab:
                 result="success",
                 status=200,
                 latency_ms=(time.perf_counter() - started) * 1000,
-                simulated_source=simulated_source,
-                detail="session issued",
+                    detail="session issued",
             )
             self.last_verdict = {
                 "verdict": "BYPASSED",
@@ -395,8 +388,7 @@ class DemoLab:
                     result="mfa_passed",
                     status=200,
                     latency_ms=0.0,
-                    simulated_source=True,
-                    detail="demo OTP accepted",
+                        detail="demo OTP accepted",
                 )
                 self.last_verdict = {
                     "verdict": "MFA_PASSED",
@@ -423,7 +415,6 @@ class DemoLab:
                 result="mfa_failed",
                 status=401,
                 latency_ms=0.0,
-                simulated_source=True,
                 detail=f"wrong OTP; remaining={remaining}",
             )
             return 401, {"status": "invalid_otp", "remaining_attempts": remaining}
@@ -470,7 +461,7 @@ class DemoLab:
     def prepare(self, scenario: str) -> dict[str, Any]:
         with self.lock:
             if scenario == "stuff":
-                for name in ("user02", "user03", "user04", "user05", "user06"):
+                for name in ("minhquan02", "hoangnam03", "thuyduong04", "quocbao05", "ngocanh06"):
                     self._set_password_unlocked(name, STUFF_PASSWORD)
                 self.label = "Credential stuffing - 5 accounts share a leaked password"
             elif scenario == "spray":
@@ -515,10 +506,18 @@ class DemoLab:
         flagged = signals.get("flagged_accounts", {})
         risk = signals.get("account_risk", {})
         users = []
+        profiles = self.user_store.profiles()
         for name in DEMO_USERS:
+            profile = profiles.get(name, {})
             users.append(
                 {
                     "name": name,
+                    "display_name": profile.get("display_name", name),
+                    "email": profile.get("email", ""),
+                    "department": profile.get("department", ""),
+                    "role": profile.get("role", ""),
+                    "status": profile.get("status", "active"),
+                    "mfa_enabled": bool(profile.get("mfa_enabled", 0)),
                     "sessions": sessions_by_account.get(name, 0),
                     "flagged": name in flagged,
                     "flag_ttl": flagged.get(name, 0),
@@ -568,7 +567,6 @@ class DemoLab:
                 "target": TARGET,
                 "users": list(DEMO_USERS),
                 "demo_otp_hint": "fixed demo OTP: " + DEMO_OTP,
-                "source_header": "X-Demo-Source (simulation only)",
                 "v1": {
                     "window_s": 60,
                     "threshold": 5,

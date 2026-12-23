@@ -11,6 +11,7 @@ Render:
 from __future__ import annotations
 
 import json
+import ipaddress
 import os
 import posixpath
 import sys
@@ -18,12 +19,12 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from demo_lab import DemoLab, SOURCE_RE
+from demo_lab import DemoLab
 
 ROOT = Path(__file__).resolve().parent
 WEBROOT = ROOT / "web"
 MAX_BODY = 16 * 1024
-ALLOW_SOURCE_HEADER = os.environ.get("DEMO_ALLOW_SOURCE_HEADER", "1") != "0"
+TRUST_PROXY_HEADERS = os.environ.get("TRUST_PROXY_HEADERS", "1") == "1"
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -68,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "Content-Type, Authorization, X-Demo-Source",
+            "Content-Type, Authorization",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -107,14 +108,16 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object")
         return data
 
-    def _source(self, body: dict) -> tuple[str, bool]:
-        candidate = body.get("source")
-        if not candidate and ALLOW_SOURCE_HEADER:
-            candidate = self.headers.get("X-Demo-Source")
-        candidate = str(candidate).strip() if candidate else ""
-        if candidate and SOURCE_RE.match(candidate):
-            return candidate, True
-        return self.client_address[0], False
+    def _client_ip(self) -> str:
+        if TRUST_PROXY_HEADERS:
+            forwarded = self.headers.get("X-Forwarded-For", "")
+            if forwarded:
+                candidate = forwarded.split(",", 1)[0].strip()
+                try:
+                    return str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    pass
+        return self.client_address[0]
 
     # ------------------------------------------------------------------ verbs
     def do_OPTIONS(self) -> None:  # noqa: N802
@@ -167,13 +170,12 @@ class Handler(BaseHTTPRequestHandler):
         lab: DemoLab = self.server.lab
         try:
             if path == "/api/login":
-                source, simulated = self._source(body)
+                client_ip = self._client_ip()
                 status, payload = lab.login(
-                    source,
+                    client_ip,
                     str(body.get("surface", "api")),
                     str(body.get("username", "")),
                     str(body.get("password", "")),
-                    simulated_source=simulated,
                 )
                 self._send_json(payload, status)
                 return

@@ -28,9 +28,9 @@ Toàn bộ account/mật khẩu/IP đều là dữ liệu giả trong lab.
 
 **Lời thoại:**
 
-> "Repo gốc là một hệ thống IPS chống distributed password spraying: dùng đồ thị IP–account trong cửa sổ 60 giây, đủ điều kiện thì bắt người dùng nhập TOTP. Nhóm em red-team chính implementation gốc và tìm ra 13 kịch bản bypass; đồng thời đề xuất hướng phòng thủ mới **SprayTag** — chuyển trọng tâm từ *topology nguồn* sang *credential và identity*. Đây là demo live: bên trái là red-team console, bên phải là dashboard của lab giả lập. Tất cả tài khoản, mật khẩu, IP đều là giả. Lab đang chạy trên Render, hai chế độ phòng thủ: **Legacy v1** là code gốc, **SprayTag v2** là prototype mới."
+> "Repo gốc là một hệ thống IPS chống distributed password spraying: dùng đồ thị IP–account trong cửa sổ 60 giây, đủ điều kiện thì bắt người dùng nhập TOTP. Nhóm em red-team chính implementation gốc và tìm ra 13 kịch bản bypass; đồng thời đề xuất hướng phòng thủ mới **SprayTag** — chuyển trọng tâm từ *topology IP* sang *credential và identity*. Đây là demo live: bên trái là red-team console, bên phải là dashboard của lab giả lập. Tất cả tài khoản, mật khẩu, IP đều là giả. Lab đang chạy trên Render, hai chế độ phòng thủ: **Legacy v1** là code gốc, **SprayTag v2** là prototype mới."
 
-Chỉ nhanh vào dashboard: 7 account giả, `user01` là nạn nhân; thanh trên có nút chuyển v1/v2, +60s/+30m và Reset.
+Chỉ nhanh vào dashboard: 7 account giả, `xuanphong01` là nạn nhân; thanh trên có nút chuyển v1/v2, +60s/+30m và Reset.
 
 ---
 
@@ -46,11 +46,11 @@ Console in banner, hỏi `Press Enter to start the demo...` → bấm Enter khi 
 
 ### ACT 1/5 — Password spray trên Legacy v1 (`BYPASSED`, HTTP 200) — ~60 giây
 
-**Lệnh tự chạy:** `--mode spray --defense v1` · 7 request: `user02..user07` sai, `user01` đúng.
+**Lệnh tự chạy:** `--mode spray --defense v1` · 7 request: `minhquan02..vietlong07` sai, `xuanphong01` đúng.
 
 **Lời thoại:**
 
-> "Kịch bản kinh điển: một mật khẩu ứng viên `Summer2026!` rò rỉ từ đâu đó, thử lần lượt 7 tài khoản. Kẻ tấn công chỉ dùng **2 IP** xoay vòng. Sáu lần đầu sai → 401. Lần thứ 7 trúng `user01` → **200, session được cấp luôn, không có MFA**."
+> "Kịch bản kinh điển: một mật khẩu ứng viên `Summer2026!` rò rỉ từ đâu đó, thử lần lượt 7 tài khoản. Kẻ tấn công chỉ dùng **2 IP** xoay vòng. Sáu lần đầu sai → 401. Lần thứ 7 trúng `xuanphong01` → **200, session được cấp luôn, không có MFA**."
 
 Chỉ dashboard: verdict đỏ **BYPASSED**, scenario "Password spray", metrics Failures 6 / Successes 1 / Campaigns 0, event stream đầy đủ 7 dòng có tag `SIM`.
 
@@ -60,13 +60,13 @@ Bấm Enter sang Act 2.
 
 ### ACT 2/5 — Lockout poisoning trên Legacy v1 (`VICTIM LOCKED OUT`, HTTP 202) — ~75 giây
 
-**Lệnh tự chạy:** `--mode poison --defense v1` · 7 failure từ 3 IP với `user01` + 2 username giả `acctX`, `acctY`; sau đó victim đăng nhập đúng.
+**Lệnh tự chạy:** `--mode poison --defense v1` · 7 failure từ 3 IP với `xuanphong01` + 2 username giả `acctX`, `acctY`; sau đó victim đăng nhập đúng.
 
 **Lời thoại:**
 
-> "Đòn thứ hai không cần biết mật khẩu thật. Kẻ tấn công gửi 7 lần sai từ 3 IP, dùng 2 username giả `acctX`, `acctY` trộn với `user01`. Lần này đồ thị đủ điều kiện: 3 IP, mỗi cặp IP chia sẻ ít nhất 2 account → **campaign risk 52** xuất hiện. Ngay sau đó, chính chủ `user01` đăng nhập bằng mật khẩu đúng `Summer2026!` → **202 MFA required**."
+> "Đòn thứ hai không cần biết mật khẩu thật. Kẻ tấn công gửi 7 lần sai từ 3 IP, dùng 2 username giả `acctX`, `acctY` trộn với `xuanphong01`. Lần này đồ thị đủ điều kiện: 3 IP, mỗi cặp IP chia sẻ ít nhất 2 account → **campaign risk 52** xuất hiện. Ngay sau đó, chính chủ `xuanphong01` đăng nhập bằng mật khẩu đúng `Summer2026!` → **202 MFA required**."
 
-Chỉ dashboard: verdict đỏ **VICTIM LOCKED OUT**, campaign `risk=52`, targets `acctX, acctY, user01`, Failures 7 / Campaigns 1 / Sessions 0.
+Chỉ dashboard: verdict đỏ **VICTIM LOCKED OUT**, campaign `risk=52`, targets `acctX, acctY, xuanphong01`, Failures 7 / Campaigns 1 / Sessions 0.
 
 > "Đây là lockout poisoning: 7 request rẻ tiền khóa được nạn nhân. Nếu kẻ tấn công cứ 30 giây refresh campaign một lần thì nạn nhân bị khóa vĩnh viễn — và nếu tài khoản chưa bật TOTP khả dụng thì coi như mất tài khoản."
 
@@ -74,13 +74,13 @@ Bấm Enter sang Act 3.
 
 ### ACT 3/5 — Cũng password spray đó, nhưng bật SprayTag v2 (`BLOCKED — MFA REQUIRED`, HTTP 202) — ~75 giây
 
-**Lệnh tự chạy:** `--mode spray --defense v2` · đúng kịch bản Act 1 (2 IP, 1 mật khẩu, `user01` cuối).
+**Lệnh tự chạy:** `--mode spray --defense v2` · đúng kịch bản Act 1 (2 IP, 1 mật khẩu, `xuanphong01` cuối).
 
 **Lời thoại:**
 
-> "Giờ bật SprayTag v2 và lặp lại y hệt đòn vừa rồi. Sáu lần sai ở `user02..user07` không chỉ là 401 — mỗi lần, hệ thống tính `HMAC_K(password)` và **arm** fingerprint của `Summer2026!` trong 24 giờ. Đến lần thứ 7, khi chính mật khẩu đó đăng nhập thành công vào `user01` → hệ thống thấy đây là mật khẩu vừa bị spray → **202, buộc MFA, không cấp session**. Không phụ thuộc số IP, không phụ thuộc cửa sổ 60 giây."
+> "Giờ bật SprayTag v2 và lặp lại y hệt đòn vừa rồi. Sáu lần sai ở `minhquan02..vietlong07` không chỉ là 401 — mỗi lần, hệ thống tính `HMAC_K(password)` và **arm** fingerprint của `Summer2026!` trong 24 giờ. Đến lần thứ 7, khi chính mật khẩu đó đăng nhập thành công vào `xuanphong01` → hệ thống thấy đây là mật khẩu vừa bị spray → **202, buộc MFA, không cấp session**. Không phụ thuộc số IP, không phụ thuộc cửa sổ 60 giây."
 
-Chỉ dashboard: verdict xanh **BLOCKED — MFA REQUIRED**, scenario đổi sang SprayTag v2; **Armed fingerprints 1**, Fanout alert 1, campaign `risk 95`, `user01=sprayed_password_used`; account `user01` bị flag 30m; Sessions 0.
+Chỉ dashboard: verdict xanh **BLOCKED — MFA REQUIRED**, scenario đổi sang SprayTag v2; **Armed fingerprints 1**, Fanout alert 1, campaign `risk 95`, `xuanphong01=sprayed_password_used`; account `xuanphong01` bị flag 30m; Sessions 0.
 
 > "Điểm mấu chốt: bằng chứng nằm ở *mật khẩu*, không nằm ở *IP*. Đổi bao nhiêu IP, chậm bao nhiêu giây cũng không giúp được, vì mật khẩu vẫn là một."
 
@@ -90,14 +90,14 @@ Bấm Enter sang Act 4.
 
 **Lệnh tự chạy:** `--mode poison --defense v2`, gồm 2 phase:
 
-1. Phase 1: 7 failure với **mật khẩu khác nhau** trên `user01`, `acctX`, `acctY` → victim đăng nhập đúng → **200** (không có campaign).
-2. Phase 2 (tự reset lab): cùng một mật khẩu **sai** `Poison2026!` cho cả `user01`, `acctX`, `acctY` → fanout alert xuất hiện, nhưng victim đăng nhập đúng → vẫn **200**.
+1. Phase 1: 7 failure với **mật khẩu khác nhau** trên `xuanphong01`, `acctX`, `acctY` → victim đăng nhập đúng → **200** (không có campaign).
+2. Phase 2 (tự reset lab): cùng một mật khẩu **sai** `Poison2026!` cho cả `xuanphong01`, `acctX`, `acctY` → fanout alert xuất hiện, nhưng victim đăng nhập đúng → vẫn **200**.
 
 **Lời thoại:**
 
-> "Đòn poisoning ở Act 2 giờ chạy lại trên v2. Phase 1: mỗi lần một mật khẩu sai khác nhau — không fingerprint nào trùng mật khẩu thật của `user01`, nên victim đăng nhập bình thường. Phase 2 khó hơn: kẻ tấn công cố tình spray *cùng một mật khẩu sai* vào cả `user01` lẫn 2 username giả để ép fanout. Hệ thống có cảnh báo fanout — nhưng vì mật khẩu bị spray **không phải** mật khẩu thật của `user01`, nó không khóa nạn nhân."
+> "Đòn poisoning ở Act 2 giờ chạy lại trên v2. Phase 1: mỗi lần một mật khẩu sai khác nhau — không fingerprint nào trùng mật khẩu thật của `xuanphong01`, nên victim đăng nhập bình thường. Phase 2 khó hơn: kẻ tấn công cố tình spray *cùng một mật khẩu sai* vào cả `xuanphong01` lẫn 2 username giả để ép fanout. Hệ thống có cảnh báo fanout — nhưng vì mật khẩu bị spray **không phải** mật khẩu thật của `xuanphong01`, nó không khóa nạn nhân."
 
-Chỉ dashboard: verdict **POISONING FAILED — VICTIM OK**; Campaigns 0; Fingerprint intel: tracked 1, **fanout alert 1**, armed 0; user01 vẫn có session.
+Chỉ dashboard: verdict **POISONING FAILED — VICTIM OK**; Campaigns 0; Fingerprint intel: tracked 1, **fanout alert 1**, armed 0; xuanphong01 vẫn có session.
 
 > "Đây là **real-tag binding**: chỉ tài khoản sở hữu đúng mật khẩu đang bị spray mới bị gate. Spray mật khẩu sai thì chỉ tạo cảnh báo, không biến thành vũ khí khóa tài khoản. Đúng lỗ hổng đã hạ v1 ở Act 2."
 
@@ -105,13 +105,13 @@ Bấm Enter sang Act 5.
 
 ### ACT 5/5 — Credential stuffing trên SprayTag v2 (`STUFFING CAUGHT`, HTTP 202 + thu hồi phiên) — ~75 giây
 
-**Lệnh tự chạy:** `--mode stuff --defense v2` · `prepare("stuff")` đặt `user02..user06` dùng chung mật khẩu rò rỉ `Leaked#2026`; 5 lần đăng nhập thành công từ 5 IP khác nhau; sau đó tool kiểm tra lại các session cũ qua `/api/me`.
+**Lệnh tự chạy:** `--mode stuff --defense v2` · `prepare("stuff")` đặt `minhquan02..ngocanh06` dùng chung mật khẩu rò rỉ `Leaked#2026`; 5 lần đăng nhập thành công từ 5 IP khác nhau; sau đó tool kiểm tra lại các session cũ qua `/api/me`.
 
 **Lời thoại:**
 
-> "Kịch bản cuối là credential stuffing — chỗ v1 hoàn toàn mù vì không có failure nào. 5 tài khoản dùng chung một mật khẩu rò rỉ, mỗi lần đăng nhập từ một IP khác. Bốn lần đầu thành công bình thường và được cấp session — vì lúc đó chưa có gì bất thường. Đến lần thứ 5, v2 thấy **5 account khác nhau đăng nhập thành công lần đầu từ 5 nguồn trong vài giây** → success-burst: lần thứ 5 bị **202**, đồng thời toàn bộ phiên cấp trước đó bị **thu hồi**. Tool vừa gọi `/api/me` bằng 4 token cũ: cả 4 đều 401."
+> "Kịch bản cuối là credential stuffing — chỗ v1 hoàn toàn mù vì không có failure nào. 5 tài khoản dùng chung một mật khẩu rò rỉ, mỗi lần đăng nhập từ một IP khác. Bốn lần đầu thành công bình thường và được cấp session — vì lúc đó chưa có gì bất thường. Đến lần thứ 5, v2 thấy **5 account khác nhau đăng nhập thành công lần đầu từ 5 IP trong vài giây** → success-burst: lần thứ 5 bị **202**, đồng thời toàn bộ phiên cấp trước đó bị **thu hồi**. Tool vừa gọi `/api/me` bằng 4 token cũ: cả 4 đều 401."
 
-Chỉ dashboard: verdict xanh **BLOCKED — MFA REQUIRED** cho `user06`; event stream có dòng `REVOKED` (session_revoked), `CAMPAIGN`, 4 `SUCCESS` cũ; campaign `risk 95`, targets `user02..user06`; 5 account bị flag 30m; Active sessions 0; metrics Failures 0 / Successes 4 / MFA gates 1 — "không có một failure nào mà vẫn bắt được".
+Chỉ dashboard: verdict xanh **BLOCKED — MFA REQUIRED** cho `ngocanh06`; event stream có dòng `REVOKED` (session_revoked), `CAMPAIGN`, 4 `SUCCESS` cũ; campaign `risk 95`, targets `minhquan02..ngocanh06`; 5 account bị flag 30m; Active sessions 0; metrics Failures 0 / Successes 4 / MFA gates 1 — "không có một failure nào mà vẫn bắt được".
 
 Console in bảng **DEMO SUMMARY**:
 
@@ -168,7 +168,7 @@ Khóa cứng có thể khiến người dùng hợp lệ mất quyền truy cậ
 `202` giữ lượt đăng nhập hiện tại ở bước chờ OTP. Thu hồi phiên vô hiệu hóa các token đã cấp bằng mật khẩu cho tài khoản liên quan trong chế độ hiện tại. Trong Act 5, bốn token cũ đều trả `401 invalid_session` khi gọi `/api/me`.
 
 **Hỏi: Vì sao trong Act 4 phase 2, hệ thống báo fanout mà nạn nhân vẫn đăng nhập được?**
-Vì mật khẩu bị thử không khớp với mật khẩu thật của `user01`. Fanout cảnh báo việc cùng một mật khẩu được thử trên nhiều tài khoản. Trong lớp fingerprint, tín hiệu này chỉ dẫn tới MFA khi có liên kết với mật khẩu thật của tài khoản. Các lớp khác, như account velocity, có thể yêu cầu MFA theo tín hiệu riêng.
+Vì mật khẩu bị thử không khớp với mật khẩu thật của `xuanphong01`. Fanout cảnh báo việc cùng một mật khẩu được thử trên nhiều tài khoản. Trong lớp fingerprint, tín hiệu này chỉ dẫn tới MFA khi có liên kết với mật khẩu thật của tài khoản. Các lớp khác, như account velocity, có thể yêu cầu MFA theo tín hiệu riêng.
 
 **Hỏi: Nếu kẻ tấn công đoán đúng mật khẩu ngay lần đầu tiên, chưa từng fail ở đâu?**
 Đó là giới hạn **first-hit ordering** — v2 không thấy failure nào nên không arm fingerprint → `200`. Nhóm em ghi rõ trong báo cáo; cần lớp success-side anomaly (baseline thiết bị/IP/giờ đăng nhập) cho hướng tiếp theo.
@@ -179,8 +179,8 @@ Có, ở mức trade-off: 6 lần sai trên một account từ 2 IP vẫn đẩy
 **Hỏi: HMAC key để ở đâu? Có lộ mật khẩu không?**
 Detector không lưu plaintext, chỉ giữ fingerprint `HMAC_K(password)` (key cố định trong demo). Production: key trong KMS/HSM, xoay theo epoch; server auth vẫn băm PBKDF2 như thường (demo dùng 12k vòng cho nhanh, production 200k+).
 
-**Hỏi: Vì sao source IP ghi `10.x` mà request thật đến từ một máy?**
-Demo chạy trên một máy/Render nên IP nguồn được mô phỏng qua header `X-Demo-Source` (hoặc field `source` trong body); dashboard gắn tag `SIM`. Detector xử lý chuỗi source y như IP thật; ở nghiên cứu, PoC HTTP thật dùng `127.0.0.x` loopback.
+**Hỏi: Vì sao IP ghi `10.x` mà request thật đến từ một máy?**
+Demo ghi IP mà server nhận được từ kết nối. Để có nhiều IP thật, chạy attack tool qua proxy rotation trên URL public.
 
 **Hỏi: Vì sao gọi là "distributed spray" mà demo chỉ có 2 IP?**
 Chính vì v1 chỉ cần 2 IP là đủ bypass — đó là phát hiện F1 trong báo cáo. Các kịch bản botnet 1 IP/lượt, overlap-1 chain, deque flush, complexity bomb đã kiểm chứng trong `experiments.py` (xem REPORT.md) và không đưa hết lên demo cho gọn.
