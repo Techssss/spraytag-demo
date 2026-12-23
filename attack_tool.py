@@ -34,7 +34,10 @@ for _stream in (sys.stdout, sys.stderr):
 TARGET_USER = "xuanphong01"
 KNOWN_PASSWORD = "Summer2026!"
 STUFF_PASSWORD = "Leaked#2026"
-DEFAULT_USERS = ["user%02d" % i for i in range(1, 8)]
+DEFAULT_USERS = [
+    "xuanphong01", "minhquan02", "hoangnam03", "thuyduong04",
+    "quocbao05", "ngocanh06", "vietlong07",
+]
 
 
 # --------------------------------------------------------------------------- color
