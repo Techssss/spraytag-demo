@@ -121,6 +121,12 @@ class Api:
         self.proxy_sequence = sequence
         self._proxy_index = 0
 
+    def set_proxies(self, proxies: list[str], *, fixed_proxy: bool = False) -> None:
+        self.proxies = proxies
+        self.fixed_proxy = fixed_proxy
+        self.proxy_sequence = None
+        self._proxy_index = 0
+
     def _open(self):
         if not self.proxies:
             return urllib.request.urlopen
@@ -158,6 +164,9 @@ class Api:
             try:
                 with self._open()(request, timeout=self.timeout) as response:
                     raw = response.read()
+                    if self.proxies and response.status in (301, 302, 303, 307, 308):
+                        if attempt_number + 1 < attempts:
+                            continue
                     return response.status, json.loads(raw.decode("utf-8") or "{}")
             except urllib.error.HTTPError as exc:
                 raw = exc.read()
@@ -345,12 +354,17 @@ def reset_lab(api: Api, defense: str, label: str) -> None:
     print(f"  {dim('[*]')} lab reset · defense={bold(defense)} · clock=T+0")
 
 
+def use_proxy_file(api: Api, path: Path, *, fixed_proxy: bool = False) -> None:
+    api.set_proxies(load_proxies(str(path)), fixed_proxy=fixed_proxy)
+
+
 # --------------------------------------------------------------------------- acts
 def run_spray(api: Api, args: argparse.Namespace, defense: str,
               act: tuple[int, int] | None = None) -> dict:
     if act:
         act_header(*act, "PASSWORD SPRAY // REAL CLIENT IPs",
                    "one candidate password across every account; target is tried last")
+    use_proxy_file(api, PROXY_FILE)
     reset_lab(api, defense, "Password spray - one candidate across 7 accounts")
     users = [u for u in args.users if u != args.target_user]
     users.append(args.target_user)  # victim is always tried last
@@ -380,6 +394,7 @@ def run_brute(api: Api, args: argparse.Namespace, defense: str,
     if act:
         act_header(*act, "SINGLE-ACCOUNT BRUTE FORCE",
                    "5 guesses from the connection, then a final valid password")
+    use_proxy_file(api, STICKY_PROXY_FILE, fixed_proxy=True)
     reset_lab(api, defense, "Single-account brute force - throttle vs velocity")
     target = args.target_user
     print(f"  {dim('[*]')} target {bold(target)} · 5 wrong guesses from the real client IP")
@@ -407,6 +422,7 @@ def run_slow(api: Api, args: argparse.Namespace, defense: str,
     if act:
         act_header(*act, "LOW-AND-SLOW SPRAY",
                    "one candidate every 10 simulated seconds; v1's 60s window forgets it")
+    use_proxy_file(api, PROXY_FILE)
     reset_lab(api, defense, "Low-and-slow spray - 10s virtual spacing")
     for index, user in enumerate(("minhquan02", "hoangnam03", "thuyduong04", "quocbao05")):
         attempt(api, user, args.password, args)
@@ -430,6 +446,7 @@ def run_stuff(api: Api, args: argparse.Namespace, defense: str,
     if act:
         act_header(*act, "CREDENTIAL STUFFING BURST",
                    "five accounts share one leaked password; each login comes from a new IP")
+    use_proxy_file(api, PROXY_FILE)
     reset_lab(api, defense, "Credential stuffing - 5 accounts share a leaked password")
     api.prepare("stuff")
     print(f"  {dim('[*]')} leaked password {bad(STUFF_PASSWORD)} seeded on minhquan02..ngocanh06")
@@ -473,6 +490,7 @@ def run_poison(api: Api, args: argparse.Namespace, defense: str,
     if act:
         act_header(*act, "LOCKOUT POISONING",
                    "7 failures, 3 IPs, 2 fake usernames + the victim; no valid credential needed")
+    use_proxy_file(api, STICKY_PROXY_FILE)
     reset_lab(api, defense, "Lockout poisoning - 7 failures, 3 sources, 2 decoy usernames")
     if len(api.proxies) >= 4:
         api.set_proxy_sequence([0, 0, 1, 1, 1, 2, 2, 3])
@@ -489,6 +507,7 @@ def run_poison(api: Api, args: argparse.Namespace, defense: str,
     if defense == "v2":
         print()
         print(f"  {dim('[*]')} phase 2: same WRONG password on xuanphong01 + acctX + acctY")
+        use_proxy_file(api, STICKY_PROXY_FILE)
         reset_lab(api, "v2", "Same-wrong-password poisoning - real-tag binding")
         if len(api.proxies) >= 4:
             api.set_proxy_sequence([0, 1, 2, 3])
@@ -513,7 +532,10 @@ def run_waitout(api: Api, args: argparse.Namespace, defense: str,
         act_header(*act, "WAIT-OUT THE DETECTOR",
                    "get a 202, wait, then try again; measures how long the gate sticks")
     if defense == "v1":
+        use_proxy_file(api, STICKY_PROXY_FILE)
         reset_lab(api, "v1", "Wait-out v1 - 60s graph window")
+        if len(api.proxies) >= 4:
+            api.set_proxy_sequence([0, 0, 1, 1, 1, 2, 2, 3])
         print(f"  {dim('[*]')} building a classic campaign with the 7-event poison pattern")
         for user, password in _poison_events():
             attempt(api, user, password, args)
@@ -528,6 +550,7 @@ def run_waitout(api: Api, args: argparse.Namespace, defense: str,
         verdict("GATE HELD", C.GREEN, f"first={first}, second={second}")
         return {"outcome": "HELD", "status": second}
 
+    use_proxy_file(api, STICKY_PROXY_FILE)
     reset_lab(api, "v2", "Wait-out v2 - sticky flag TTL")
     print(f"  {dim('[*]')} arming the fingerprint with one failure on minhquan02")
     attempt(api, "minhquan02", args.password, args)
