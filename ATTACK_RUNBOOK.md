@@ -121,6 +121,15 @@ Success-burst bị phát hiện ở login thứ năm, trả `202` và thu hồi 
 
 # Chạy chuỗi và kiểm thử
 
+Chạy đủ sáu case trên v1 rồi sáu case tương ứng trên v2 bằng một lệnh:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_all_attacks.ps1
+```
+
+Thứ tự chạy là `spray`, `brute`, `slow`, `poison`, `waitout`, `stuff` trên v1,
+sau đó lặp lại đúng thứ tự trên v2. Mỗi case tự reset lab qua attack tool.
+
 ```powershell
 python attack_tool.py --target https://spraytag-demo.onrender.com --mode chain --present --no-color
 python distributed-spray-research/experiments.py
