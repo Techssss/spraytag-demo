@@ -115,15 +115,15 @@ Benchmark ◄──(kết quả đo, hồi quy)── Backend / Infrastructure �
   - Kiểm tra mật khẩu bằng PBKDF2-HMAC-SHA256 (12.000 vòng cho demo); username không tồn tại vẫn băm với salt giả để thời gian phản hồi tương đương.
   - Session token ngẫu nhiên (`secrets.token_urlsafe`), TTL 300 giây; `/api/me` trả `401 invalid_session` khi token hết hạn hoặc đã bị thu hồi.
 - **Step-up MFA**
-  - Account nằm trong campaign → trả `202 mfa_required` kèm `challenge_id`, **chưa cấp session**.
+  - Sau khi xác minh đúng mật khẩu, nếu tài khoản nằm trong campaign đang hoạt động, trả `202 mfa_required` kèm `challenge_id`. Phiên chỉ được cấp sau khi OTP hợp lệ.
   - Challenge TTL 90 giây, tối đa 3 lượt, OTP demo `246810`; đúng OTP mới cấp session + event `mfa_passed`; sai trừ lượt (`mfa_failed`); hết hạn hoặc hết lượt thì xoá challenge.
 - **Phản ứng & thu hồi**
   - `_check_campaigns` ghi event campaign khi detector tạo campaign mới.
-  - v2: campaign mạnh (`sprayed_password_used`, `success_burst`) → thu hồi toàn bộ session của account liên quan (`session_revoked`) → token cũ trả `401`.
+  - Khi v2 đưa tài khoản vào danh sách thu hồi (`sprayed_password_used`, `success_burst`), lab thu hồi các phiên cấp bằng mật khẩu của tài khoản đó trong chế độ hiện tại và ghi `session_revoked`. Token bị thu hồi trả `401 invalid_session` khi gọi `/api/me`.
   - Flag sticky TTL 30 phút giữ hiệu lực gate qua đòn `waitout`.
-  - `429` từ IP throttle không được ghi thành failure; `202` không tiết lộ mật khẩu đúng hay sai.
+  - Giới hạn theo IP trả `429` trước bước kiểm tra mật khẩu và ghi sự kiện `rate_limited` riêng.
 - **Cân bằng bảo mật – khả dụng**
-  - Kết hợp real-tag binding để mật khẩu sai không khóa được nạn nhân (chống lockout DoS).
+  - Trong kịch bản poisoning của demo, real-tag binding giữ cho cảnh báo fanout từ mật khẩu sai không tự kích hoạt MFA đối với nạn nhân. Các tín hiệu khác, như account velocity, vẫn có thể yêu cầu MFA.
   - Kiểm chứng hành vi từng act (`spray`, `brute`, `poison`, `waitout`, `stuff`): mã trả về, session bị thu hồi, thông điệp lỗi; đóng góp phần Q&A về response cho `DEMO_SCRIPT.md`.
 
 **Bàn giao:** luồng auth + response hoàn chỉnh, thống nhất giữa `demo_lab.py`, `demo_server.py`, `attack_tool.py` và dashboard.

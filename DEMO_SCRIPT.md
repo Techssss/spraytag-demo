@@ -158,13 +158,17 @@ Không dùng `--present`: tool tự chạy 5 act (nghỉ 0.8s giữa các act) v
 ## 5. Q&A — câu hỏi thường gặp
 
 **Hỏi: Vì sao trả `202` mà không phải `401`?**
-`202 Accepted` = yêu cầu đã được nhận nhưng cần bước xác thực tiếp (MFA step-up), không tiết lộ mật khẩu đúng hay sai cho kẻ tấn công. Ở v2 chỉ trả `202` khi campaign gắn với chính account đó.
+Lab trả `401 invalid_credentials` khi mật khẩu sai. Sau khi xác minh đúng mật khẩu, nếu tài khoản nằm trong một campaign đang hoạt động, lab trả `202 mfa_required` kèm `challenge_id`. Phản hồi này xác nhận bước mật khẩu đã qua. Lab chỉ cấp phiên sau khi OTP hợp lệ.
 
 **Hỏi: Sao không khóa tài khoản luôn cho an toàn?**
-Khóa cứng là con dao hai lưỡi: kẻ tấn công chỉ cần 7 request là khóa được người dùng (đúng lỗ hổng poisoning của v1). v2 ép MFA — người dùng hợp lệ vẫn đăng nhập được, kẻ tấn công thì không.
+Khóa cứng có thể khiến người dùng hợp lệ mất quyền truy cập khi lưu lượng của bên khác kích hoạt cảnh báo. Ở Act 2, nhãn `VICTIM LOCKED OUT` chỉ việc người dùng bị buộc qua MFA. Họ vẫn có thể lấy phiên nếu hoàn tất OTP.
+
+**Hỏi: Thu hồi phiên ở Act 5 khác yêu cầu MFA thế nào?**
+
+`202` giữ lượt đăng nhập hiện tại ở bước chờ OTP. Thu hồi phiên vô hiệu hóa các token đã cấp bằng mật khẩu cho tài khoản liên quan trong chế độ hiện tại. Trong Act 5, bốn token cũ đều trả `401 invalid_session` khi gọi `/api/me`.
 
 **Hỏi: Vì sao trong Act 4 phase 2, hệ thống báo fanout mà nạn nhân vẫn đăng nhập được?**
-Vì mật khẩu bị spray (`Poison2026!`) không trùng mật khẩu thật của `xuanphong01`. Fanout alert là tín hiệu tình báo (có người đang thử cùng một mật khẩu trên nhiều account), không phải lý do khóa account không sở hữu mật khẩu đó. Chỉ "real tag" mới dẫn tới gate.
+Vì mật khẩu bị thử không khớp với mật khẩu thật của `xuanphong01`. Fanout cảnh báo việc cùng một mật khẩu được thử trên nhiều tài khoản. Trong lớp fingerprint, tín hiệu này chỉ dẫn tới MFA khi có liên kết với mật khẩu thật của tài khoản. Các lớp khác, như account velocity, có thể yêu cầu MFA theo tín hiệu riêng.
 
 **Hỏi: Nếu kẻ tấn công đoán đúng mật khẩu ngay lần đầu tiên, chưa từng fail ở đâu?**
 Đó là giới hạn **first-hit ordering** — v2 không thấy failure nào nên không arm fingerprint → `200`. Nhóm em ghi rõ trong báo cáo; cần lớp success-side anomaly (baseline thiết bị/IP/giờ đăng nhập) cho hướng tiếp theo.

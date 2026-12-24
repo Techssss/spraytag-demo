@@ -84,13 +84,13 @@ Mã HTTP trên dashboard:
 | --- | --- | --- |
 | `200` | `authenticated` | Mật khẩu đúng + không bị campaign nào gate → **cấp session** |
 | `202` | `mfa_required` | Mật khẩu đúng nhưng account đang bị gate → **ép MFA**, chưa có session |
-| `401` | `invalid_credentials` | Sai mật khẩu (hoặc sai OTP) |
+| `401` | `invalid_credentials` | Sai mật khẩu |
 | `429` | `rate_limited` | IP bị throttle trước khi kiểm tra mật khẩu (chỉ v2) |
 | `400` | `invalid_request` | Username không hợp lệ / JSON lỗi |
 
 Hai API còn lại liên quan tới phiên:
 
-- `POST /api/verify_otp { challenge_id, code }`: mã demo cố định `246810`; đúng → cấp session + event `mfa_passed`; sai → trừ 1 lượt + `mfa_failed`; quá 90s → `challenge_expired`; hết 3 lượt hoặc thành công thì xoá challenge.
+- `POST /api/verify_otp { challenge_id, code }` dùng mã demo cố định `246810`. OTP đúng cấp phiên, ghi `mfa_passed` và xóa challenge. OTP sai trả `401 invalid_otp`, trừ một lượt, ghi `mfa_failed` và xóa challenge khi hết lượt. Khi hết 90 giây, API trả `401 challenge_expired` nếu challenge vẫn còn trong bộ nhớ hoặc `404 challenge_not_found` nếu lab đã dọn nó.
 - `GET /api/me` với `Authorization: Bearer <token>`: session còn sống → `200`; đã bị thu hồi hoặc quá 300s ảo → `401 invalid_session`.
 
 Lưu ý: khi **sai mật khẩu**, dù detector vừa tạo campaign thì response vẫn là `401`. Campaign chỉ có tác dụng gate ở **lần đăng nhập đúng** kế tiếp (hoặc ngay lần đúng vừa gây ra campaign).
@@ -150,8 +150,8 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 ### 4.3 Retroactive flagging + thu hồi phiên
 
 - Khi một fp vừa đủ điều kiện arm, `_flag_known_tag_holders(fp)` lập tức flag những account **đã từng** có real tag bằng fp đó → bắt trường hợp "trúng ngay từ đầu rồi mới thử tiếp account khác" (ordering evasion).
-- Trong lab, `_check_campaigns("v2")`: campaign có reason chứa `sprayed_password_used` hoặc `success_burst` (campaign mạnh, risk 95) → `_revoke_sessions(targets)` xoá toàn bộ token của các account đó và ghi event `session_revoked`.
-- Vì vậy: session cấp trước khi phát hiện **không sống sót**; gọi `/api/me` bằng token cũ → `401 invalid_session`.
+- Trong lab, `_check_campaigns("v2")` dùng danh sách `revoke_accounts` từ detector. Lab thu hồi các phiên cấp bằng mật khẩu cho tài khoản trong danh sách ở chế độ hiện tại và ghi `session_revoked`. Phiên cấp sau khi xác minh OTP nằm ngoài phạm vi thu hồi này.
+- Gọi `/api/me` bằng token đã bị thu hồi trả `401 invalid_session`.
 
 ### 4.4 Account velocity (decay theo half-life)
 
@@ -239,7 +239,7 @@ Câu hỏi trung tâm đổi từ **"các IP có bắt tay nhau không?"** sang 
 
 ### Câu hỏi nhóm hay hỏi
 
-- **Sao trả 202 mà không khóa luôn?** Tránh lockout DoS; `202` là "mời xác thực bước 2", không tiết lộ mật khẩu đúng/sai cho kẻ tấn công.
+- **Sao trả 202 mà không khóa luôn?** Sau khi xác minh đúng mật khẩu, lab cho người dùng cơ hội hoàn tất OTP trước khi cấp phiên. Điều này giảm ảnh hưởng của cảnh báo nhầm đến người dùng hợp lệ.
 - **Sao stuffing vẫn cho 4 phiên 200 trước khi bắt?** Ngưỡng là 5 account / ≥3 IP / 10 phút; trước ngưỡng đó chưa có gì bất thường. Bắt xong thì 4 phiên cũ bị thu hồi ngay nên không dùng được.
 - **Vì sao phase 2 poisoning v2 báo fanout mà nạn nhân vẫn vào được?** Fanout chỉ là cảnh báo rằng một mật khẩu bị thử trên nhiều account; mật khẩu bị thử không phải mật khẩu thật của `xuanphong01` nên không flag `xuanphong01`.
 - **Nếu kẻ tấn công đoán đúng ngay lần đầu, chưa fail ở đâu?** Không có failure → không arm → `200`. Đây là first-hit ordering, giới hạn còn mở đã ghi trong báo cáo.

@@ -86,6 +86,14 @@ python attack_tool.py --target http://127.0.0.1:8000 --mode stuff  --defense v2
 
 > Trên Windows nên dùng `127.0.0.1` thay vì `localhost` (localhost có thể bị ưu tiên IPv6 `::1` và cộng thêm ~2 giây mỗi request). `attack_tool.py` đã tự đổi `localhost` → `127.0.0.1` giúp bạn, nhưng trình duyệt thì không.
 
+### Kiểm thử xác thực và phiên
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Bộ kiểm thử tự mở API trên một cổng loopback tạm và mô phỏng tín hiệu detector để kiểm tra MFA, hạn phiên và thu hồi token.
+
 ## Attack console — các chế độ
 
 ```text
@@ -154,7 +162,7 @@ Mẹo: dùng chung một URL Render cho cả lớp thì mọi người thấy c�
 - `prepare("stuff")` đổi `minhquan02..ngocanh06` sang mật khẩu rò rỉ chung `Leaked#2026` (act credential stuffing).
 - `prepare("spray")` đặt lại `xuanphong01` về `Summer2026!`; `prepare("restore-passwords")` khôi phục toàn bộ mặc định.
 - **MFA OTP demo:** mã cố định `246810`; challenge sống 90 giây, thử sai tối đa 3 lần rồi hủy; OTP đúng → cấp session.
-- **Session:** sống 300 giây ảo; v2 thu hồi toàn bộ session của các account thuộc campaign mạnh (`sprayed_password_used`, `success_burst`).
+- **Session:** sống 300 giây ảo. Khi v2 yêu cầu thu hồi, lab vô hiệu hóa các phiên cấp bằng mật khẩu cho tài khoản liên quan trong chế độ hiện tại.
 - PBKDF2-HMAC-SHA256 12.000 vòng cho nhanh khi demo (production khuyến nghị 200.000+ như trong báo cáo nghiên cứu).
 - Username không tồn tại vẫn bị băm PBKDF2 với salt giả (giảm user enumeration qua timing).
 
